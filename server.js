@@ -63,6 +63,36 @@ function createInitialWeapons() {
   return weapons;
 }
 
+function createSpecialDeck() {
+  // 2 copies of each special card (10 cards), reshuffles automatically when empty
+  const deck = [];
+  for (const sc of DATA.SPECIAL_CARDS) {
+    deck.push(sc.id, sc.id);
+  }
+  return shuffle(deck);
+}
+
+function drawSpecialCard(room, player) {
+  if (!room.specialDeck || room.specialDeck.length === 0) {
+    room.specialDeck = createSpecialDeck();
+  }
+  const cardId = room.specialDeck.pop();
+  const instance = { uid: randomToken(), cardId };
+  player.specialCards.push(instance);
+  const sc = DATA.SPECIAL_BY_ID[cardId];
+  addLog(room, `❓ ${player.nickname}님이 특수 주사위(?)로 특수카드 1장을 획득했습니다!`, 'special');
+  if (!player.isBot && player.socketId) {
+    io.to(player.socketId).emit('private:specialDrawn', {
+      uid: instance.uid,
+      cardId,
+      name: sc.name,
+      icon: sc.icon,
+      desc: sc.desc
+    });
+  }
+  emitPrivateData(room, player);
+}
+
 function getOccupiedHallways(room, excludeSuspectId) {
   const set = new Set();
   for (const [sid, pos] of Object.entries(room.tokens)) {
@@ -89,7 +119,10 @@ function buildPublicState(room) {
       connected: p.connected,
       eliminated: p.eliminated,
       wasSummoned: p.wasSummoned,
-      cardCount: p.hand.length
+      cardCount: p.hand.length,
+      specialCount: p.specialCards.length,
+      peekActive: !!p.peekActive,
+      extraTurn: !!p.extraTurn
     })),
     tokens: room.tokens,
     weapons: room.weapons,
@@ -125,7 +158,10 @@ function emitPrivateData(room, player) {
   if (player.isBot || !player.socketId) return;
   io.to(player.socketId).emit('private:sync', {
     hand: player.hand,
-    reveals: player.reveals
+    reveals: player.reveals,
+    specialCards: player.specialCards,
+    peekActive: !!player.peekActive,
+    extraTurn: !!player.extraTurn
   });
   if (
     room.phase === 'DISPROVING' &&
@@ -153,10 +189,18 @@ function advanceTurn(room) {
     return;
   }
 
+  const curPlayer = room.players[room.currentTurnIndex];
   let nextIdx = room.currentTurnIndex;
-  for (let i = 0; i < room.players.length; i++) {
-    nextIdx = (nextIdx + 1) % room.players.length;
-    if (!room.players[nextIdx].eliminated) break;
+
+  if (curPlayer && !curPlayer.eliminated && curPlayer.extraTurn) {
+    curPlayer.extraTurn = false;
+    addLog(room, `⚡ ${curPlayer.nickname}님이 [한 턴 더!] 특수카드로 차례를 한 번 더 진행합니다!`, 'special');
+    emitPrivateData(room, curPlayer);
+  } else {
+    for (let i = 0; i < room.players.length; i++) {
+      nextIdx = (nextIdx + 1) % room.players.length;
+      if (!room.players[nextIdx].eliminated) break;
+    }
   }
 
   room.currentTurnIndex = nextIdx;
@@ -177,11 +221,9 @@ function handleSuggestion(room, player, suspectId, weaponId) {
   if (!pos || !pos.roomId) return;
   const roomId = pos.roomId;
 
-  // Summon suspect & weapon into current room
   room.tokens[suspectId] = { x: null, y: null, roomId };
   room.weapons[weaponId] = roomId;
 
-  // Mark summoned player if someone else controls that suspect
   const summonedPlayer = room.players.find(p => p.suspectId === suspectId);
   if (summonedPlayer && summonedPlayer.id !== player.id) {
     summonedPlayer.wasSummoned = true;
@@ -195,7 +237,6 @@ function handleSuggestion(room, player, suspectId, weaponId) {
 
   addLog(room, `🔍 ${player.nickname}님의 추리: [${sName} / ${wName} / ${rName}]`, 'suggest');
 
-  // Clockwise search for first player who can disprove
   const targetCards = [suspectId, weaponId, roomId];
   let disprover = null;
   let matchingCards = [];
@@ -267,16 +308,36 @@ function handleDisprove(room, disprover, cardId) {
       fromNickname: disprover.nickname,
       fromSuspectId: disprover.suspectId,
       cardId,
-      cardName: DATA.CARD_BY_ID[cardId].name
+      cardName: DATA.CARD_BY_ID[cardId].name,
+      viaPeek: false
     };
     suggester.reveals.unshift(revealEntry);
 
     if (!suggester.isBot && suggester.socketId) {
       io.to(suggester.socketId).emit('private:disproveReveal', revealEntry);
-      io.to(suggester.socketId).emit('private:sync', {
-        hand: suggester.hand,
-        reveals: suggester.reveals
-      });
+      emitPrivateData(room, suggester);
+    }
+  }
+
+  // Trigger 'peek_disprove' (같이 보기) for any third-party player who activated it!
+  for (const p of room.players) {
+    if (p.peekActive && p.id !== disprover.id && (!suggester || p.id !== suggester.id)) {
+      p.peekActive = false;
+      const peekEntry = {
+        id: Date.now() + Math.random(),
+        time: nowTime(),
+        fromNickname: disprover.nickname,
+        fromSuspectId: disprover.suspectId,
+        cardId,
+        cardName: DATA.CARD_BY_ID[cardId].name,
+        viaPeek: true
+      };
+      p.reveals.unshift(peekEntry);
+      addLog(room, `👀 ${p.nickname}님이 [같이 보기] 특수카드로 반박 카드를 함께 엿보았습니다!`, 'special');
+      if (!p.isBot && p.socketId) {
+        io.to(p.socketId).emit('private:disproveReveal', peekEntry);
+        emitPrivateData(room, p);
+      }
     }
   }
 
@@ -302,12 +363,13 @@ function handleAccusation(room, player, suspectId, weaponId, roomId) {
     broadcastRoom(room);
   } else {
     player.eliminated = true;
+    player.extraTurn = false;
     addLog(room, `❌ 오답입니다! ${player.nickname}님은 탈락했습니다. (앞으로 반박에만 참여합니다)`, 'alert');
     advanceTurn(room);
   }
 }
 
-// ---------------- Simple AI Bot for Easy Testing ----------------
+// ---------------- Simple AI Bot ----------------
 function scheduleBotIfNeeded(room) {
   if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER' || room.phase === 'DISPROVING') return;
   const cur = room.players[room.currentTurnIndex];
@@ -318,7 +380,6 @@ function scheduleBotIfNeeded(room) {
     if (room.players[room.currentTurnIndex]?.id !== cur.id) return;
 
     if (room.phase === 'TURN_START') {
-      // Check if bot already knows all 21 other cards!
       const known = new Set([
         ...cur.hand,
         ...room.publicExtraCards,
@@ -340,15 +401,16 @@ function scheduleBotIfNeeded(room) {
         return;
       }
 
-      // Roll dice
       const d1 = Math.floor(Math.random() * 6) + 1;
       const d2 = Math.floor(Math.random() * 6) + 1;
-      room.dice = { d1, d2, total: d1 + d2 };
+      const isSpecial = (d1 === 1);
+      room.dice = { d1, d2, total: d1 + d2, isSpecial, bonusSteps: 0 };
       const occupied = getOccupiedHallways(room, cur.suspectId);
       const res = DATA.computeReachable(pos, room.dice.total, occupied);
       room.reachableTiles = res.reachableTiles;
       room.reachableRooms = res.reachableRooms;
-      addLog(room, `🎲 ${cur.nickname}님이 주사위 ${d1}+${d2} = ${d1 + d2}을 굴렸습니다.`, 'info');
+      addLog(room, `🎲 ${cur.nickname}님이 주사위 ${isSpecial ? '❓(1)' : d1} + ${d2} = ${d1 + d2}을 굴렸습니다.`, 'info');
+      if (isSpecial) drawSpecialCard(room, cur);
 
       if (res.reachableRooms.length === 0 && res.reachableTiles.length === 0) {
         room.phase = 'TURN_END';
@@ -370,7 +432,6 @@ function scheduleBotIfNeeded(room) {
         addLog(room, `🚪 ${cur.nickname}님이 ${DATA.ROOM_BY_ID[rid].name}에 입장했습니다.`, 'info');
         room.phase = 'SUGGESTION';
       } else if (room.reachableTiles.length > 0) {
-        // Pick tile farthest from start or closest to a doorway
         const tile = room.reachableTiles[Math.floor(Math.random() * room.reachableTiles.length)];
         room.tokens[cur.suspectId] = { x: tile.x, y: tile.y, roomId: null };
         cur.wasSummoned = false;
@@ -422,7 +483,10 @@ io.on('connection', (socket) => {
       eliminated: false,
       wasSummoned: false,
       hand: [],
-      reveals: []
+      reveals: [],
+      specialCards: [],
+      peekActive: false,
+      extraTurn: false
     };
 
     const room = {
@@ -433,6 +497,7 @@ io.on('connection', (socket) => {
       players: [player],
       tokens: createInitialTokens(),
       weapons: createInitialWeapons(),
+      specialDeck: createSpecialDeck(),
       solution: null,
       publicExtraCards: [],
       currentTurnIndex: 0,
@@ -461,7 +526,6 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Reconnect check
     if (playerToken) {
       const existing = room.players.find(p => p.token === playerToken);
       if (existing) {
@@ -502,7 +566,10 @@ io.on('connection', (socket) => {
       eliminated: false,
       wasSummoned: false,
       hand: [],
-      reveals: []
+      reveals: [],
+      specialCards: [],
+      peekActive: false,
+      extraTurn: false
     };
 
     room.players.push(player);
@@ -564,7 +631,10 @@ io.on('connection', (socket) => {
       eliminated: false,
       wasSummoned: false,
       hand: [],
-      reveals: []
+      reveals: [],
+      specialCards: [],
+      peekActive: false,
+      extraTurn: false
     });
     broadcastRoom(ctx.room);
   });
@@ -585,7 +655,6 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Secret envelope
     const sDeck = shuffle(DATA.SUSPECTS.map(s => s.id));
     const wDeck = shuffle(DATA.WEAPONS.map(w => w.id));
     const rDeck = shuffle(DATA.ROOMS.map(r => r.id));
@@ -596,10 +665,13 @@ io.on('connection', (socket) => {
       roomId: rDeck.pop()
     };
 
-    const remaining = shuffle([...sDeck, ...wDeck, ...rDeck]); // 21 cards
+    const remaining = shuffle([...sDeck, ...wDeck, ...rDeck]);
     room.players.forEach(p => {
       p.hand = [];
       p.reveals = [];
+      p.specialCards = [];
+      p.peekActive = false;
+      p.extraTurn = false;
       p.eliminated = false;
       p.wasSummoned = false;
     });
@@ -612,7 +684,7 @@ io.on('connection', (socket) => {
       for (let i = 0; i < n; i++) {
         room.players[i].hand = remaining.splice(0, perPlayer);
       }
-      room.publicExtraCards = remaining; // leftover cards shown publicly
+      room.publicExtraCards = remaining;
     } else {
       let idx = 0;
       while (remaining.length > 0) {
@@ -621,6 +693,7 @@ io.on('connection', (socket) => {
       }
     }
 
+    room.specialDeck = createSpecialDeck();
     room.tokens = createInitialTokens();
     room.weapons = createInitialWeapons();
     room.currentTurnIndex = 0;
@@ -632,6 +705,7 @@ io.on('connection', (socket) => {
     room.winnerId = null;
 
     addLog(room, `🎬 한림대학교 클루 사건이 시작되었습니다! (정답 3장은 중앙 대학본부에 봉인됨)`, 'win');
+    addLog(room, `❓ 주사위 1번에서 '?' 눈이 나오면 이동 1칸 + 특수카드 1장을 얻습니다!`, 'special');
     if (room.publicExtraCards.length > 0) {
       const names = room.publicExtraCards.map(id => DATA.CARD_BY_ID[id].name).join(', ');
       addLog(room, `📢 남는 카드 공개: ${names}`, 'info');
@@ -652,7 +726,8 @@ io.on('connection', (socket) => {
 
     const d1 = Math.floor(Math.random() * 6) + 1;
     const d2 = Math.floor(Math.random() * 6) + 1;
-    room.dice = { d1, d2, total: d1 + d2 };
+    const isSpecial = (d1 === 1);
+    room.dice = { d1, d2, total: d1 + d2, isSpecial, bonusSteps: 0 };
 
     const pos = room.tokens[player.suspectId];
     const occupied = getOccupiedHallways(room, player.suspectId);
@@ -660,7 +735,10 @@ io.on('connection', (socket) => {
     room.reachableTiles = res.reachableTiles;
     room.reachableRooms = res.reachableRooms;
 
-    addLog(room, `🎲 ${player.nickname}님이 주사위 ${d1} + ${d2} = ${d1 + d2}을 굴렸습니다.`, 'info');
+    addLog(room, `🎲 ${player.nickname}님이 주사위 ${isSpecial ? '❓(1)' : d1} + ${d2} = ${d1 + d2}을 굴렸습니다.`, 'info');
+    if (isSpecial) {
+      drawSpecialCard(room, player);
+    }
 
     if (res.reachableTiles.length === 0 && res.reachableRooms.length === 0) {
       addLog(room, `⚠️ 주변이 막혀 이동할 수 있는 칸이 없습니다.`, 'muted');
@@ -669,6 +747,117 @@ io.on('connection', (socket) => {
       room.phase = 'MOVING';
     }
     broadcastRoom(room);
+  });
+
+  // 특수카드 사용 핸들러
+  socket.on('special:use', ({ uid, targetRoomId, targetPlayerId }) => {
+    const ctx = getContext();
+    if (!ctx) return;
+    const { room, player } = ctx;
+    if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER' || player.eliminated) return;
+
+    const idx = player.specialCards.findIndex(c => c.uid === uid);
+    if (idx === -1) return;
+    const cardId = player.specialCards[idx].cardId;
+    const isMyTurnNow = room.players[room.currentTurnIndex]?.id === player.id;
+
+    if (cardId === 'peek_disprove') {
+      if (player.peekActive) {
+        socket.emit('error:msg', '이미 [같이 보기]가 활성화되어 있습니다.');
+        return;
+      }
+      player.specialCards.splice(idx, 1);
+      player.peekActive = true;
+      addLog(room, `👀 ${player.nickname}님이 [같이 보기] 특수카드를 예약했습니다! (다음 반박 시 함께 확인)`, 'special');
+      emitPrivateData(room, player);
+      broadcastRoom(room);
+      return;
+    }
+
+    if (cardId === 'extra_turn') {
+      if (!isMyTurnNow) {
+        socket.emit('error:msg', '내 차례에만 사용할 수 있습니다.');
+        return;
+      }
+      if (player.extraTurn) {
+        socket.emit('error:msg', '이미 이번 턴에 [한 턴 더!]가 적용되어 있습니다.');
+        return;
+      }
+      player.specialCards.splice(idx, 1);
+      player.extraTurn = true;
+      addLog(room, `⚡ ${player.nickname}님이 [한 턴 더!] 특수카드를 사용했습니다!`, 'special');
+      emitPrivateData(room, player);
+      broadcastRoom(room);
+      return;
+    }
+
+    if (cardId === 'teleport') {
+      if (!isMyTurnNow || !['TURN_START', 'MOVING'].includes(room.phase)) {
+        socket.emit('error:msg', '내 차례의 주사위/이동 단계에서만 사용할 수 있습니다.');
+        return;
+      }
+      if (!DATA.ROOM_BY_ID[targetRoomId]) return;
+      player.specialCards.splice(idx, 1);
+      room.tokens[player.suspectId] = { x: null, y: null, roomId: targetRoomId };
+      player.wasSummoned = false;
+      room.reachableTiles = [];
+      room.reachableRooms = [];
+      room.phase = 'SUGGESTION';
+      addLog(room, `🚀 ${player.nickname}님이 [원하는 방 이동] 카드로 ${DATA.ROOM_BY_ID[targetRoomId].name}에 순간이동했습니다!`, 'special');
+      emitPrivateData(room, player);
+      broadcastRoom(room);
+      return;
+    }
+
+    if (cardId === 'move_boost') {
+      if (!isMyTurnNow || room.phase !== 'MOVING' || !room.dice) {
+        socket.emit('error:msg', '주사위를 굴린 직후(이동 단계)에만 사용할 수 있습니다.');
+        return;
+      }
+      player.specialCards.splice(idx, 1);
+      room.dice.bonusSteps = (room.dice.bonusSteps || 0) + 3;
+      room.dice.total += 3;
+      const pos = room.tokens[player.suspectId];
+      const occupied = getOccupiedHallways(room, player.suspectId);
+      const res = DATA.computeReachable(pos, room.dice.total, occupied);
+      room.reachableTiles = res.reachableTiles;
+      room.reachableRooms = res.reachableRooms;
+      addLog(room, `👟 ${player.nickname}님이 [이동력 +3칸] 카드를 사용했습니다! (총 ${room.dice.total}칸)`, 'special');
+      emitPrivateData(room, player);
+      broadcastRoom(room);
+      return;
+    }
+
+    if (cardId === 'spy_random') {
+      if (!isMyTurnNow) {
+        socket.emit('error:msg', '내 차례에만 사용할 수 있습니다.');
+        return;
+      }
+      const target = room.players.find(p => p.id === targetPlayerId && p.id !== player.id);
+      if (!target || target.hand.length === 0) {
+        socket.emit('error:msg', '카드를 가진 다른 플레이어를 선택해 주세요.');
+        return;
+      }
+      player.specialCards.splice(idx, 1);
+      const pickedCardId = target.hand[Math.floor(Math.random() * target.hand.length)];
+      const spyEntry = {
+        id: Date.now() + Math.random(),
+        time: nowTime(),
+        fromNickname: target.nickname,
+        fromSuspectId: target.suspectId,
+        cardId: pickedCardId,
+        cardName: DATA.CARD_BY_ID[pickedCardId].name,
+        viaSpy: true
+      };
+      player.reveals.unshift(spyEntry);
+      addLog(room, `🕵️ ${player.nickname}님이 [카드 1장 엿보기]로 ${target.nickname}님의 카드 1장을 몰래 확인했습니다!`, 'special');
+      if (player.socketId) {
+        io.to(player.socketId).emit('private:disproveReveal', spyEntry);
+      }
+      emitPrivateData(room, player);
+      broadcastRoom(room);
+      return;
+    }
   });
 
   socket.on('turn:secretPassage', () => {
@@ -791,6 +980,9 @@ io.on('connection', (socket) => {
     room.players.forEach(p => {
       p.hand = [];
       p.reveals = [];
+      p.specialCards = [];
+      p.peekActive = false;
+      p.extraTurn = false;
       p.eliminated = false;
       p.wasSummoned = false;
     });
@@ -830,13 +1022,5 @@ function getLocalIPs() {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('\n================================================');
-  console.log(' 🏛️  한림대학교 클루(CLUE) 멀티플레이 서버 실행됨');
-  console.log('================================================');
-  console.log(` ▶ PC 접속:      http://localhost:${PORT}`);
-  const ips = getLocalIPs();
-  ips.forEach(ip => {
-    console.log(` ▶ 모바일/태블릿: http://${ip}:${PORT}  (같은 Wi-Fi)`);
-  });
-  console.log('================================================\n');
+  console.log(`🏛️ 한림대학교 클루(CLUE) v2 서버 실행됨 (Port ${PORT})`);
 });
