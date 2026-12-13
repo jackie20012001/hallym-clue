@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) v4.0 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.0 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -245,12 +245,47 @@
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #111827; border-bottom: 3px solid #111827; padding: 6px;
     }
-    .center-hq-bottom { height: 98px; display: grid; grid-template-columns: 32px 1fr 32px; background: #14532d; }
-    .hq-stairs {
-      background: repeating-linear-gradient(to bottom, #cbd5e1 0px, #cbd5e1 7px, #64748b 7px, #64748b 9px);
-      border-left: 2px solid #111827; border-right: 2px solid #111827;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 10px; font-weight: 900; color: #0f172a; text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+    .center-hq-bottom {
+      height: 108px;
+      background: linear-gradient(180deg, #450a0a 0%, #1c0505 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6px 8px; color: #fecaca; position: relative;
+    }
+    .center-hq-bottom.danger-7 {
+      background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+      animation: pulseDanger 0.8s infinite alternate;
+    }
+    @keyframes pulseDanger {
+      from { box-shadow: inset 0 0 8px #ef4444; }
+      to { box-shadow: inset 0 0 22px #f87171; }
+    }
+    .hq-attack-bar-bg {
+      width: 100%; height: 8px; background: rgba(0,0,0,0.55);
+      border-radius: 999px; overflow: hidden; margin-top: 4px;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+    }
+    .hq-attack-bar-fill {
+      height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444);
+      transition: width 0.35s ease;
+    }
+    .hq-door-marker {
+      position: absolute; transform: translate(-50%, -50%);
+      background: #f59e0b; color: #111827;
+      border: 2px solid #111827; border-radius: 6px;
+      font-size: 10px; font-weight: 900; line-height: 1;
+      padding: 3px 5px; z-index: 16;
+      box-shadow: 0 0 0 2px #ffffff, 0 2px 6px rgba(0,0,0,0.55);
+      white-space: nowrap;
+    }
+    .attack-modal-danger {
+      border: 3px solid #ef4444 !important;
+      box-shadow: 0 0 36px rgba(239, 68, 68, 0.75) !important;
+      animation: shakeWarn 0.35s ease-in-out 2;
+    }
+    @keyframes shakeWarn {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
     }
 
     /* Persistent Token Pieces with smooth step animation */
@@ -456,7 +491,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v4.0 · 대학본부 4방향 입구 · 남는 카드 비치 · 복도 ❓칸 9개</p>
+      <p>v5.0 · 범인의 습격(8장) · 대학본부 입구 강조 · ❓칸 8곳</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -699,6 +734,23 @@
     </div>
   </div>
 
+  <div id="modalCulpritAttack" class="modal-backdrop hidden">
+    <div id="attackModalBox" class="modal-box" style="border-color: var(--red); text-align:center;">
+      <div id="attackModalIcon" style="font-size:44px; line-height:1; margin-bottom:8px;">🔪</div>
+      <h3 id="attackModalTitle" style="color:#f87171; font-size:20px;">범인의 습격!</h3>
+      <p id="attackModalDesc" style="font-size:14px; color:#f1f5f9; margin:0 0 12px; line-height:1.5;"></p>
+      <div id="attackModalCounter" style="background:#0f172a; border:2px solid #ef4444; border-radius:14px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">현재 범인의 습격 카운트</div>
+        <div id="attackModalNum" style="font-size:28px; font-weight:900; color:#f87171; margin:4px 0;">0 / 8</div>
+        <div class="hq-attack-bar-bg" style="height:10px;"><div id="attackModalBar" class="hq-attack-bar-fill" style="width:0%;"></div></div>
+      </div>
+      <div id="attackModalWarnBox" class="hidden" style="background:rgba(239,68,68,0.22); border:1.5px solid #ef4444; border-radius:10px; padding:10px; margin-bottom:14px; font-size:13.5px; font-weight:900; color:#fecaca;">
+        🚨 긴급 경고! 다음 '범인의 습격' 카드를 뽑는 사람은 즉시 탈락합니다!
+      </div>
+      <button id="btnCloseAttackModal" class="btn-red btn-full">확인</button>
+    </div>
+  </div>
+
   <div id="modalTeleport" class="modal-backdrop hidden">
     <div class="modal-box" style="border-color: var(--purple);">
       <h3>🚀 원하는 방으로 순간이동</h3>
@@ -877,6 +929,15 @@
       function sfxWin() {
         [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, 0.28, 'triangle', 0.07, i * 0.11));
       }
+      function sfxAttack(count) {
+        if (count >= 7) {
+          // Urgent siren alarm for 7/8 warning or 8/8 elimination!
+          [880, 620, 880, 620, 880, 520].forEach((f, i) => playTone(f, 0.18, 'sawtooth', 0.08, i * 0.14));
+        } else {
+          // Dramatic low stab chord
+          [220, 155, 110].forEach((f, i) => playTone(f, 0.26, 'sawtooth', 0.065, i * 0.07));
+        }
+      }
 
       ['touchstart', 'click'].forEach(ev => {
         window.addEventListener(ev, () => {
@@ -887,7 +948,7 @@
         }, { once: false, passive: true });
       });
 
-      return { setMode, toggle, sfxStep, sfxDice, sfxSpecial, sfxWin };
+      return { setMode, toggle, sfxStep, sfxDice, sfxSpecial, sfxWin, sfxAttack };
     })();
 
     // ==================== App State ====================
@@ -1115,17 +1176,40 @@
         ov.appendChild(m);
       }
 
+      const atkCnt = room.attackCount || 0;
+      const atkPct = Math.min(100, Math.round((atkCnt / 8) * 100));
       const hq = document.createElement('div');
       hq.className = 'center-hq';
       hq.innerHTML = `
         <div class="center-hq-top">
-          <div style="font-size:22px; line-height:1;">🔍</div>
-          <div style="font-size:15px; font-weight:900; margin-top:4px;">대학본부</div>
-          <div style="font-size:10px; color:#64748b; font-weight:700;">HALLYM UNIV.</div>
+          <div style="font-size:20px; line-height:1;">🏛️</div>
+          <div style="font-size:15px; font-weight:900; margin-top:3px;">대학본부</div>
+          <div style="font-size:9.5px; color:#64748b; font-weight:700;">최종고발 · 남는카드</div>
         </div>
-        <div class="center-hq-bottom"><div></div><div class="hq-stairs">비밀봉투</div><div></div></div>
+        <div class="center-hq-bottom ${atkCnt >= 7 ? 'danger-7' : ''}">
+          <div style="font-size:22px; line-height:1;">${atkCnt >= 7 ? '🚨🔪' : '🔪'}</div>
+          <div style="font-size:11px; font-weight:900; color:#fca5a5; margin-top:3px;">범인의 습격</div>
+          <div style="font-size:17px; font-weight:900; color:#ffffff; line-height:1.15;">${atkCnt} / 8</div>
+          <div class="hq-attack-bar-bg"><div class="hq-attack-bar-fill" style="width:${atkPct}%;"></div></div>
+        </div>
       `;
       ov.appendChild(hq);
+
+      // 4 clear entrance markers (N, S, W, E) on HQ edges
+      const hqDoors = [
+        { x: 12.5 * 30, y: 10 * 30, label: '▼ 입구' },
+        { x: 13.5 * 30, y: 17 * 30, label: '▲ 입구' },
+        { x: 10 * 30,   y: 13.5 * 30, label: '▶' },
+        { x: 15 * 30,   y: 13.5 * 30, label: '◀' }
+      ];
+      for (const hd of hqDoors) {
+        const dm = document.createElement('div');
+        dm.className = 'hq-door-marker';
+        dm.style.left = `${hd.x}px`;
+        dm.style.top = `${hd.y}px`;
+        dm.textContent = hd.label;
+        ov.appendChild(dm);
+      }
       if (roomSet.has('HQ')) {
         const hqBadge = document.createElement('div');
         hqBadge.className = 'room-enter-badge';
@@ -1725,6 +1809,34 @@
       }).join('');
       $('modalHqCards').classList.remove('hidden');
     });
+    socket.on('room:culpritAttack', ({ count, victimName, isWarning7, isEliminated8, source }) => {
+      SoundEngine.sfxAttack(count);
+      const box = $('attackModalBox');
+      box.classList.toggle('attack-modal-danger', isWarning7 || isEliminated8);
+      const reason = source === 'tile' ? '복도 ❓ 칸에서' : '주사위 ❓ 눈으로';
+
+      if (isEliminated8) {
+        $('attackModalIcon').textContent = '💀🔪';
+        $('attackModalTitle').textContent = '범인의 습격 발동! (8 / 8)';
+        $('attackModalDesc').innerHTML = `<b>${escapeHtml(victimName)}</b>님이 ${reason} 8번째 <b>[범인의 습격]</b> 카드를 뽑아<br/><span style="color:#f87171;font-weight:900;">게임에서 탈락했습니다!</span>`;
+        $('attackModalWarnBox').classList.add('hidden');
+      } else if (isWarning7) {
+        $('attackModalIcon').textContent = '🚨🔪🚨';
+        $('attackModalTitle').textContent = '긴급 경고! 범인의 습격 (7 / 8)';
+        $('attackModalDesc').innerHTML = `<b>${escapeHtml(victimName)}</b>님이 ${reason} <b>[범인의 습격]</b> 카드를 뽑았습니다!`;
+        $('attackModalWarnBox').classList.remove('hidden');
+      } else {
+        $('attackModalIcon').textContent = '🔪';
+        $('attackModalTitle').textContent = '범인의 습격!';
+        $('attackModalDesc').innerHTML = `<b>${escapeHtml(victimName)}</b>님이 ${reason} <b>[범인의 습격]</b> 카드를 뽑았습니다!<br/>습격 카운트가 1 올라갑니다.`;
+        $('attackModalWarnBox').classList.add('hidden');
+      }
+
+      $('attackModalNum').textContent = `${count} / 8`;
+      $('attackModalBar').style.width = `${Math.min(100, Math.round((count / 8) * 100))}%`;
+      $('modalCulpritAttack').classList.remove('hidden');
+    });
+
     socket.on('private:specialDrawn', (sc) => {
       SoundEngine.sfxSpecial();
       $('specialDrawnBox').innerHTML = `
@@ -1824,6 +1936,7 @@
     $('btnCloseReveal').onclick = () => $('modalReveal').classList.add('hidden');
     $('btnCloseSpecialDrawn').onclick = () => $('modalSpecialDrawn').classList.add('hidden');
     $('btnCloseHqCards').onclick = () => $('modalHqCards').classList.add('hidden');
+    $('btnCloseAttackModal').onclick = () => $('modalCulpritAttack').classList.add('hidden');
     $('btnCancelTeleport').onclick = () => $('modalTeleport').classList.add('hidden');
     $('btnSubmitTeleport').onclick = () => {
       $('modalTeleport').classList.add('hidden');
