@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) v3.1 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v3.2 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -450,7 +450,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v3.1 · 뚜벅뚜벅 이동 · 추리 현황판 · 노트 ★ 표시</p>
+      <p>v3.2 · 이동 완료 후 추리 전환 · 뚜벅뚜벅 이동 · 노트 ★</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -1057,7 +1057,10 @@
         tk.style.left = `${finalPx}px`;
         tk.style.top = `${finalPy}px`;
         state.animatingSuspectId = null;
-      }, path.length * stepMs + 40);
+        if (state.room && state.room.phase !== 'LOBBY') {
+          renderGameUI();
+        }
+      }, path.length * stepMs + 150);
       state.animTimers.push(endTimer);
     }
 
@@ -1361,9 +1364,18 @@
       const room = state.room, me = getMe();
       if (!room || !me) return;
 
-      if (room.phase === 'SUGGESTION' || room.phase === 'DISPROVING') SoundEngine.setMode('suggest');
-      else if (room.phase === 'GAME_OVER') SoundEngine.setMode('none');
-      else SoundEngine.setMode('normal');
+      const hasNewMove = !!(room.lastMove && room.lastMove.id !== state.lastAnimatedMoveId && room.lastMove.path && room.lastMove.path.length > 0);
+      const isWalking = hasNewMove || !!state.animatingSuspectId;
+
+      if (isWalking) {
+        SoundEngine.setMode('normal');
+      } else if (room.phase === 'SUGGESTION' || room.phase === 'DISPROVING') {
+        SoundEngine.setMode('suggest');
+      } else if (room.phase === 'GAME_OVER') {
+        SoundEngine.setMode('none');
+      } else {
+        SoundEngine.setMode('normal');
+      }
 
       const mySuspect = DATA.SUSPECT_BY_ID[me.suspectId];
       $('topRoomCode').textContent = room.code;
@@ -1374,15 +1386,15 @@
       const curPos = curP ? room.tokens[curP.suspectId] : null;
       const locText = curPos?.roomId ? DATA.ROOM_BY_ID[curPos.roomId].name : (curPos ? `복도 (${curPos.x}, ${curPos.y})` : '-');
 
-      const inSuggest = (room.phase === 'SUGGESTION' || room.phase === 'DISPROVING');
+      const inSuggest = !isWalking && (room.phase === 'SUGGESTION' || room.phase === 'DISPROVING');
       $('turnBanner').classList.toggle('my-turn', isMyTurn() && !inSuggest);
       $('turnBanner').classList.toggle('suggest-mode', inSuggest);
       $('turnDot').style.background = curS.color;
       $('turnDot').style.color = curS.textColor;
       $('turnDot').textContent = curS.short;
       $('turnTitle').textContent = curP ? `${curP.nickname} (${curS.name})의 차례` : '-';
-      $('turnSub').textContent = `현재 위치: ${locText}`;
-      $('turnPhaseBadge').textContent = PHASE_LABEL[room.phase] || room.phase;
+      $('turnSub').textContent = isWalking ? '이동 중...' : `현재 위치: ${locText}`;
+      $('turnPhaseBadge').textContent = isWalking ? '👣 이동 중' : (PHASE_LABEL[room.phase] || room.phase);
 
       const box = $('actionBox');
       box.innerHTML = '';
@@ -1403,7 +1415,9 @@
       const stack = document.createElement('div');
       stack.className = 'btn-stack';
 
-      if (me.eliminated && room.phase !== 'GAME_OVER') {
+      if (isWalking) {
+        stack.innerHTML = `<div style="font-size:13px;color:var(--accent);text-align:center;font-weight:700;">👣 이동 중입니다... 도착 후 다음 단계가 시작됩니다.</div>`;
+      } else if (me.eliminated && room.phase !== 'GAME_OVER') {
         stack.innerHTML = `<div style="font-size:13px;color:#f87171;text-align:center;">❌ 최종 고발에 실패해 탈락했습니다. 다른 플레이어의 추리에 반박만 참여합니다.</div>`;
       } else if (!isMyTurn()) {
         if (room.phase === 'DISPROVING' && room.pendingSuggestion?.disproverId === me.id) {
@@ -1528,7 +1542,8 @@
         $('modalGameOver').classList.add('hidden');
       }
 
-      renderSuggestionDisplays();
+      if (isWalking) $('liveSuggestionBanner').classList.add('hidden');
+      else renderSuggestionDisplays();
       renderBoard();
       renderSpecialCardsUI();
       renderMyCards();
