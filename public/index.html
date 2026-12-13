@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v2 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -37,7 +37,6 @@
     }
     .hidden { display: none !important; }
 
-    /* Toast */
     #toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
       background: #ef4444; color: #fff; padding: 10px 18px; border-radius: 999px;
@@ -45,13 +44,9 @@
       transition: opacity 0.2s;
     }
 
-    /* ---------------- Home / Lobby ---------------- */
-    .center-wrap {
-      max-width: 520px; margin: 0 auto; padding: 24px 16px 40px;
-    }
-    .brand-header {
-      text-align: center; margin-bottom: 24px;
-    }
+    /* Home / Lobby */
+    .center-wrap { max-width: 520px; margin: 0 auto; padding: 24px 16px 40px; }
+    .brand-header { text-align: center; margin-bottom: 24px; }
     .brand-badge {
       display: inline-flex; align-items: center; justify-content: center;
       width: 52px; height: 52px; border-radius: 14px;
@@ -73,6 +68,7 @@
     .btn-amber { background: #f59e0b; color: #111827; padding: 11px 16px; font-size: 14px; }
     .btn-green { background: #16a34a; color: #fff; padding: 11px 16px; font-size: 14px; }
     .btn-red { background: #dc2626; color: #fff; padding: 11px 16px; font-size: 14px; }
+    .btn-purple { background: #9333ea; color: #fff; padding: 10px 14px; font-size: 13px; }
     .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 9px 12px; font-size: 13px; }
     .btn-full { width: 100%; }
 
@@ -83,9 +79,7 @@
     }
     .room-code-text { font-size: 26px; font-weight: 900; letter-spacing: 4px; color: var(--accent); }
 
-    .char-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    }
+    .char-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .char-btn {
       display: flex; flex-direction: column; align-items: center; gap: 6px;
       padding: 10px 6px; border-radius: 12px; background: var(--panel-2);
@@ -105,13 +99,10 @@
       background: var(--panel-2); border-radius: 10px; padding: 9px 12px; font-size: 14px;
     }
     .player-left { display: flex; align-items: center; gap: 10px; }
-    .tag {
-      font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700;
-      background: #334155; color: #e2e8f0;
-    }
+    .tag { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; background: #334155; color: #e2e8f0; }
     .tag-host { background: #f59e0b; color: #111827; }
 
-    /* ---------------- Game Layout ---------------- */
+    /* Game Layout */
     .game-topbar {
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
       background: var(--panel); border-bottom: 1px solid var(--border);
@@ -127,110 +118,63 @@
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       padding: 5px 9px; border-radius: 8px; font-size: 12px;
     }
+    .bgm-btn.active {
+      border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.14);
+    }
 
     .game-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 390px;
-      gap: 12px;
-      padding: 12px;
-      max-width: 1280px;
-      margin: 0 auto;
-      align-items: start;
+      display: grid; grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 12px; padding: 12px; max-width: 1280px; margin: 0 auto; align-items: start;
     }
     @media (max-width: 960px) {
-      .game-layout {
-        grid-template-columns: 1fr;
-        padding: 8px;
-        gap: 10px;
-      }
+      .game-layout { grid-template-columns: 1fr; padding: 8px; gap: 10px; }
     }
 
-    /* Turn Banner */
     .turn-banner {
       background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
       padding: 10px 14px; margin-bottom: 10px;
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
-    .turn-banner.my-turn {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.4);
-    }
+    .turn-banner.my-turn { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.4); }
+    .turn-banner.suggest-mode { border-color: var(--purple); box-shadow: 0 0 14px rgba(168, 85, 247, 0.35); }
     .turn-who { display: flex; align-items: center; gap: 10px; }
     .turn-phase-badge {
       font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
       background: #1e293b; color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4);
     }
 
-    /* ---------------- Classic 24x25 Fixed-Grid Board ---------------- */
+    /* Classic 24x25 Fixed-Grid Board */
     .board-viewport {
-      width: 100%;
-      overflow: auto;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px;
-      display: flex;
-      justify-content: center;
-      -webkit-overflow-scrolling: touch;
+      width: 100%; overflow: auto; background: #0f172a;
+      border: 1px solid var(--border); border-radius: 14px; padding: 6px;
+      display: flex; justify-content: center; -webkit-overflow-scrolling: touch;
     }
-    .board-scale-box {
-      position: relative;
-      flex-shrink: 0;
-    }
+    .board-scale-box { position: relative; flex-shrink: 0; }
     #boardCanvas {
-      position: relative;
-      width: 748px;
-      height: 778px;
-      padding: 14px;
-      background: #15803d; /* Classic green grass border */
-      border-radius: 10px;
+      position: relative; width: 748px; height: 778px; padding: 14px;
+      background: #15803d; border-radius: 10px;
       box-shadow: inset 0 0 0 4px #14532d, 0 12px 30px rgba(0,0,0,0.45);
-      transform-origin: top left;
-      user-select: none;
+      transform-origin: top left; user-select: none;
     }
     #gridLayer {
-      display: grid;
-      grid-template-columns: repeat(24, 30px);
-      grid-template-rows: repeat(25, 30px);
-      width: 720px;
-      height: 750px;
-      position: relative;
+      display: grid; grid-template-columns: repeat(24, 30px); grid-template-rows: repeat(25, 30px);
+      width: 720px; height: 750px; position: relative;
     }
-    .cell {
-      width: 30px; height: 30px;
-      position: relative;
-    }
+    .cell { width: 30px; height: 30px; position: relative; }
     .cell-void { background: #15803d; }
-    .cell-hall {
-      background: #facc15;
-      border: 1px solid #ca8a04;
-    }
+    .cell-hall { background: #facc15; border: 1px solid #ca8a04; }
     .cell-hall.reachable {
-      background: #38bdf8 !important;
-      border-color: #0284c7 !important;
-      cursor: pointer;
-      animation: pulseBlue 1.2s infinite;
+      background: #38bdf8 !important; border-color: #0284c7 !important;
+      cursor: pointer; animation: pulseBlue 1.2s infinite;
     }
-    .cell-hall.reachable:hover { background: #7dd3fc !important; }
-    .cell-room {
-      background: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-    }
-    .cell-room.room-reachable {
-      background: #86efac !important;
-      cursor: pointer;
-    }
-    .cell-center {
-      background: #1e293b;
-    }
+    .cell-room { background: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+    .cell-room.room-reachable { background: #86efac !important; cursor: pointer; }
+    .cell-center { background: #1e293b; }
 
-    /* Thick classic walls around rooms */
     .wall-top { border-top: 3px solid #111827 !important; }
     .wall-bottom { border-bottom: 3px solid #111827 !important; }
     .wall-left { border-left: 3px solid #111827 !important; }
     .wall-right { border-right: 3px solid #111827 !important; }
-
-    /* Open doorway threshold indicator */
     .door-top { border-top: 3px dashed #d97706 !important; }
     .door-bottom { border-bottom: 3px dashed #d97706 !important; }
     .door-left { border-left: 3px dashed #d97706 !important; }
@@ -241,116 +185,74 @@
       50% { box-shadow: inset 0 0 0 4px #e0f2fe; }
     }
 
-    /* Overlay Layer (Absolute positioned, never stretches grid!) */
-    #overlayLayer {
-      position: absolute;
-      top: 14px; left: 14px;
-      width: 720px; height: 750px;
-      pointer-events: none;
-    }
+    #overlayLayer { position: absolute; top: 14px; left: 14px; width: 720px; height: 750px; pointer-events: none; }
     .room-plaque {
       position: absolute; transform: translate(-50%, -50%);
-      background: #ffffff; color: #111827;
-      border: 2px solid #111827; border-radius: 4px;
-      padding: 2px 7px; font-size: 12px; font-weight: 900;
-      white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-      z-index: 10;
+      background: #ffffff; color: #111827; border: 2px solid #111827; border-radius: 4px;
+      padding: 2px 7px; font-size: 12px; font-weight: 900; white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 10;
     }
     .room-enter-badge {
       position: absolute; transform: translate(-50%, -50%);
-      background: #16a34a; color: #ffffff;
-      border: 2px solid #ffffff; border-radius: 999px;
-      padding: 2px 9px; font-size: 11px; font-weight: 900;
-      white-space: nowrap; z-index: 15;
+      background: #16a34a; color: #ffffff; border: 2px solid #ffffff; border-radius: 999px;
+      padding: 2px 9px; font-size: 11px; font-weight: 900; white-space: nowrap; z-index: 15;
       box-shadow: 0 3px 10px rgba(22, 163, 74, 0.6);
     }
     .secret-plaque {
       position: absolute; transform: translate(-50%, -50%);
-      background: #1e293b; color: #f8fafc;
-      border: 1px solid #475569; border-radius: 4px;
-      padding: 1px 5px; font-size: 9px; font-weight: 700;
-      white-space: nowrap; z-index: 10;
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 4px;
+      padding: 1px 5px; font-size: 9px; font-weight: 700; white-space: nowrap; z-index: 10;
     }
     .center-hq {
-      position: absolute;
-      left: 300px; top: 300px; width: 150px; height: 210px;
-      border: 3px solid #111827; background: #ffffff;
-      display: flex; flex-direction: column; overflow: hidden; z-index: 12;
+      position: absolute; left: 300px; top: 300px; width: 150px; height: 210px;
+      border: 3px solid #111827; background: #ffffff; display: flex; flex-direction: column; overflow: hidden; z-index: 12;
     }
     .center-hq-top {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; color: #111827;
-      border-bottom: 3px solid #111827; padding: 6px;
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #111827; border-bottom: 3px solid #111827; padding: 6px;
     }
-    .center-hq-bottom {
-      height: 98px; display: grid; grid-template-columns: 32px 1fr 32px;
-      background: #14532d;
-    }
+    .center-hq-bottom { height: 98px; display: grid; grid-template-columns: 32px 1fr 32px; background: #14532d; }
     .hq-stairs {
-      background: repeating-linear-gradient(
-        to bottom,
-        #cbd5e1 0px, #cbd5e1 7px, #64748b 7px, #64748b 9px
-      );
+      background: repeating-linear-gradient(to bottom, #cbd5e1 0px, #cbd5e1 7px, #64748b 7px, #64748b 9px);
       border-left: 2px solid #111827; border-right: 2px solid #111827;
       display: flex; align-items: center; justify-content: center;
-      font-size: 10px; font-weight: 900; color: #0f172a;
-      text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+      font-size: 10px; font-weight: 900; color: #0f172a; text-shadow: 0 1px 0 rgba(255,255,255,0.8);
     }
-
     .token-piece {
-      position: absolute; width: 24px; height: 24px;
-      transform: translate(-50%, -50%);
+      position: absolute; width: 24px; height: 24px; transform: translate(-50%, -50%);
       border-radius: 50%; border: 2px solid #111827;
       display: flex; align-items: center; justify-content: center;
       font-size: 11px; font-weight: 900; z-index: 25;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
-      transition: left 0.25s ease, top 0.25s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45); transition: left 0.25s ease, top 0.25s ease;
     }
-    .token-piece.active-turn {
-      box-shadow: 0 0 0 3px #f59e0b, 0 0 12px #f59e0b;
-      z-index: 30;
-    }
+    .token-piece.active-turn { box-shadow: 0 0 0 3px #f59e0b, 0 0 12px #f59e0b; z-index: 30; }
     .weapon-piece {
-      position: absolute; width: 22px; height: 22px;
-      transform: translate(-50%, -50%);
-      background: rgba(255,255,255,0.92); border: 1.5px solid #334155;
-      border-radius: 6px; display: flex; align-items: center; justify-content: center;
-      font-size: 13px; z-index: 20;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%);
+      background: rgba(255,255,255,0.92); border: 1.5px solid #334155; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; z-index: 20; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
       transition: left 0.25s ease, top 0.25s ease;
     }
     .start-marker {
       position: absolute; transform: translate(-50%, -50%);
-      width: 10px; height: 10px; border-radius: 50%;
-      border: 1.5px solid #111827; opacity: 0.7; z-index: 5;
+      width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #111827; opacity: 0.7; z-index: 5;
     }
 
-    /* Legend */
-    .board-legend {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;
-      font-size: 12px; color: var(--muted); padding: 0 4px;
-    }
+    .board-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--muted); padding: 0 4px; }
     .legend-item { display: flex; align-items: center; gap: 5px; }
     .legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 
-    /* ---------------- Side / Bottom Panel ---------------- */
+    /* Side Panel */
     .side-panel {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; overflow: hidden;
-      display: flex; flex-direction: column;
+      border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
     }
-    .tab-bar {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      background: #0f172a; border-bottom: 1px solid var(--border);
-    }
+    .tab-bar { display: grid; grid-template-columns: repeat(3, 1fr); background: #0f172a; border-bottom: 1px solid var(--border); }
     .tab-btn {
-      padding: 12px 6px; border-radius: 0; background: transparent;
-      color: var(--muted); font-size: 13px; border-bottom: 2px solid transparent;
+      padding: 12px 4px; border-radius: 0; background: transparent;
+      color: var(--muted); font-size: 12.5px; border-bottom: 2px solid transparent;
     }
-    .tab-btn.active {
-      color: var(--accent); border-bottom-color: var(--accent);
-      background: rgba(56, 189, 248, 0.08);
-    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
     .tab-content { padding: 14px; }
 
     .action-box {
@@ -362,20 +264,40 @@
       margin-bottom: 10px; font-size: 20px; font-weight: 900;
     }
     .die-cube {
-      width: 38px; height: 38px; border-radius: 8px;
-      background: #f8fafc; color: #0f172a;
+      width: 40px; height: 40px; border-radius: 9px;
+      background: #f8fafc; color: #0f172a; position: relative;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+    }
+    .die-cube.special-die {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.7);
+    }
+    .die-sub {
+      position: absolute; bottom: 1px; right: 3px; font-size: 9px; opacity: 0.9;
     }
     .btn-stack { display: flex; flex-direction: column; gap: 8px; }
     .btn-row { display: flex; gap: 8px; }
     .btn-row > button { flex: 1; }
 
-    /* Logs */
-    .log-list {
-      max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
-      padding-right: 4px;
+    /* Special Cards */
+    .special-card-item {
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.18), rgba(236, 72, 153, 0.12));
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .special-card-info { font-size: 12.5px; line-height: 1.35; }
+    .special-card-title { font-weight: 800; font-size: 13.5px; color: #f5d0fe; margin-bottom: 2px; }
+    .status-pill {
+      display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px;
+      border-radius: 999px; background: rgba(168, 85, 247, 0.25); color: #e9d5ff;
+      border: 1px solid rgba(168, 85, 247, 0.6); margin-right: 4px; margin-bottom: 6px;
+    }
+
+    /* Logs */
+    .log-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
     .log-item {
       font-size: 12.5px; line-height: 1.4; padding: 6px 8px; border-radius: 8px;
       background: rgba(15, 23, 42, 0.7); border-left: 3px solid var(--border);
@@ -383,39 +305,27 @@
     .log-item.turn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
     .log-item.suggest { border-left-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
     .log-item.disprove { border-left-color: var(--purple); background: rgba(168, 85, 247, 0.12); }
+    .log-item.special { border-left-color: #ec4899; background: rgba(236, 72, 153, 0.14); }
     .log-item.alert { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
     .log-item.win { border-left-color: var(--green); background: rgba(34, 197, 94, 0.14); }
     .log-item.muted { color: var(--muted); }
     .log-time { color: var(--muted); font-size: 11px; margin-right: 6px; }
 
     /* Hand Cards */
-    .cards-grid {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px;
-    }
+    .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
     .clue-card {
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
       padding: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;
     }
     .clue-card-type { font-size: 10px; color: var(--muted); display: block; font-weight: 600; }
 
-    /* Detective Notebook */
+    /* Notebook */
     .notebook-wrap { max-height: 460px; overflow: auto; }
-    .notebook-table {
-      width: 100%; border-collapse: collapse; font-size: 12px;
-    }
-    .notebook-table th, .notebook-table td {
-      border: 1px solid var(--border); padding: 5px 4px; text-align: center;
-    }
-    .notebook-table th {
-      background: #0f172a; position: sticky; top: 0; z-index: 2; font-size: 11px;
-    }
-    .notebook-table td:first-child {
-      text-align: left; padding-left: 8px; font-weight: 700; white-space: nowrap;
-    }
-    .nb-section td {
-      background: #1e293b; color: var(--accent); font-weight: 800; font-size: 11px;
-      text-align: left !important; padding: 4px 8px;
-    }
+    .notebook-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .notebook-table th, .notebook-table td { border: 1px solid var(--border); padding: 5px 4px; text-align: center; }
+    .notebook-table th { background: #0f172a; position: sticky; top: 0; z-index: 2; font-size: 11px; }
+    .notebook-table td:first-child { text-align: left; padding-left: 8px; font-weight: 700; white-space: nowrap; }
+    .nb-section td { background: #1e293b; color: var(--accent); font-weight: 800; font-size: 11px; text-align: left !important; padding: 4px 8px; }
     .nb-cell { cursor: pointer; user-select: none; min-width: 28px; font-weight: 900; }
     .nb-x { color: #ef4444; background: rgba(239, 68, 68, 0.12); }
     .nb-o { color: #22c55e; background: rgba(34, 197, 94, 0.15); }
@@ -424,14 +334,12 @@
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px; z-index: 1000;
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
     }
     .modal-box {
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 16px; padding: 20px; width: 100%; max-width: 420px;
-      max-height: 90vh; overflow-y: auto;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     }
     .modal-box h3 { margin: 0 0 12px; font-size: 18px; }
     .field-group { margin-bottom: 12px; }
@@ -447,7 +355,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>실시간 멀티플레이어 · 용의자 6 · 도구 9 · 캠퍼스 9</p>
+      <p>v2 · BGM & 추리 테마곡 · ❓특수 주사위 & 특수카드</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -531,15 +439,15 @@
         <span id="topMyInfo" style="font-size:13px; font-weight:700;"></span>
       </div>
       <div class="topbar-controls">
+        <button class="zoom-btn bgm-btn active" id="btnBgmToggle">🔊 BGM</button>
         <button class="zoom-btn" id="btnZoomFit">맞춤</button>
         <button class="zoom-btn" id="btnZoomOut">-</button>
-        <span id="zoomPct" style="font-size:12px; color:var(--muted); min-width:38px; text-align:center;">100%</span>
+        <span id="zoomPct" style="font-size:12px; color:var(--muted); min-width:36px; text-align:center;">100%</span>
         <button class="zoom-btn" id="btnZoomIn">+</button>
       </div>
     </div>
 
     <div class="game-layout">
-      <!-- Left: Turn Banner + Board -->
       <div>
         <div id="turnBanner" class="turn-banner">
           <div class="turn-who">
@@ -565,21 +473,26 @@
           <span class="legend-item"><span class="legend-swatch" style="background:#facc15;border:1px solid #ca8a04;"></span>복도</span>
           <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>이동 가능</span>
           <span class="legend-item"><span class="legend-swatch" style="background:#86efac;"></span>입장 가능한 방</span>
-          <span class="legend-item"><span class="legend-swatch" style="background:#d97706;"></span>출입구</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#a855f7;"></span>❓ 특수카드</span>
         </div>
       </div>
 
-      <!-- Right / Bottom: Tabs -->
       <div class="side-panel">
         <div class="tab-bar">
-          <button class="tab-btn active" data-tab="control">🎮 컨트롤 & 로그</button>
-          <button class="tab-btn" data-tab="cards">🃏 내 카드</button>
+          <button class="tab-btn active" data-tab="control">🎮 컨트롤</button>
+          <button class="tab-btn" data-tab="cards" id="tabBtnCards">🃏 카드 & 특수</button>
           <button class="tab-btn" data-tab="notebook">📝 추리 노트</button>
         </div>
 
         <!-- Tab 1: Control & Logs -->
         <div id="tab-control" class="tab-content">
+          <div id="myStatusPills"></div>
           <div id="actionBox" class="action-box"></div>
+
+          <div id="quickSpecialBox" class="action-box hidden" style="border-color:rgba(168,85,247,0.55); padding:10px 12px;">
+            <div style="font-size:12px; font-weight:800; color:#e9d5ff; margin-bottom:6px;">✨ 보유 특수카드 (바로 사용)</div>
+            <div id="quickSpecialList"></div>
+          </div>
 
           <div id="publicExtraBox" class="action-box hidden" style="padding:9px 12px;">
             <div style="font-size:12px; font-weight:800; color:var(--accent); margin-bottom:4px;">📢 중앙 공개 카드 (범인 아님)</div>
@@ -595,9 +508,12 @@
           </div>
         </div>
 
-        <!-- Tab 2: My Cards & Private Reveals -->
+        <!-- Tab 2: My Cards & Special Cards & Private Reveals -->
         <div id="tab-cards" class="tab-content hidden">
-          <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🃏 내가 가진 카드</div>
+          <div style="font-size:13px; font-weight:800; margin-bottom:8px;">✨ 내 특수카드 (<span id="specialCountBadge">0</span>장)</div>
+          <div id="mySpecialList" style="margin-bottom:14px;"></div>
+
+          <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🃏 내가 가진 일반 카드</div>
           <div id="myCardsGrid" class="cards-grid"></div>
 
           <div style="font-size:13px; font-weight:800; margin:12px 0 8px;">🔐 비공개로 확인받은 카드</div>
@@ -608,7 +524,7 @@
         <div id="tab-notebook" class="tab-content hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:12px; color:var(--muted);">칸을 눌러 빈칸 → X → O → ? 전환</span>
-            <button id="btnAutoMark" class="btn-ghost" style="padding:5px 9px; font-size:11px;">✨ 내 카드 자동 X</button>
+            <button id="btnAutoMark" class="btn-ghost" style="padding:5px 9px; font-size:11px;">✨ 내 카드 자동 표시</button>
           </div>
           <div class="notebook-wrap">
             <table id="notebookTable" class="notebook-table"></table>
@@ -651,10 +567,52 @@
   <!-- Private Reveal Modal -->
   <div id="modalReveal" class="modal-backdrop hidden">
     <div class="modal-box" style="border-color: var(--accent); text-align:center;">
-      <h3>🔐 비공개 반박 카드 확인</h3>
+      <h3 id="revealTitle">🔐 비공개 반박 카드 확인</h3>
       <p id="revealDesc" style="font-size:14px; color:var(--muted); margin:0 0 14px;"></p>
       <div id="revealCardBox" style="background:#0f172a; border:2px solid var(--accent); border-radius:14px; padding:18px; font-size:20px; font-weight:900; margin-bottom:16px;"></div>
       <button id="btnCloseReveal" class="btn-primary btn-full">확인 (추리 노트에 기록하세요)</button>
+    </div>
+  </div>
+
+  <!-- Special Card Drawn Modal -->
+  <div id="modalSpecialDrawn" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: #ec4899; text-align:center;">
+      <h3>❓ 특수카드 획득!</h3>
+      <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">주사위에서 '?' 눈이 나와 특수카드를 얻었습니다!</p>
+      <div id="specialDrawnBox" style="background:#0f172a; border:2px solid #ec4899; border-radius:14px; padding:16px; margin-bottom:16px;"></div>
+      <button id="btnCloseSpecialDrawn" class="btn-purple btn-full">확인</button>
+    </div>
+  </div>
+
+  <!-- Teleport Room Picker Modal -->
+  <div id="modalTeleport" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: var(--purple);">
+      <h3>🚀 원하는 방으로 순간이동</h3>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">이동할 캠퍼스 건물을 선택하세요. 도착 즉시 추리할 수 있습니다.</p>
+      <div class="field-group">
+        <label>목적지 건물</label>
+        <select id="selTeleportRoom"></select>
+      </div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button id="btnCancelTeleport" class="btn-ghost">취소</button>
+        <button id="btnSubmitTeleport" class="btn-purple">순간이동!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spy Random Player Picker Modal -->
+  <div id="modalSpy" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: var(--purple);">
+      <h3>🕵️ 카드 1장 엿보기</h3>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">카드를 몰래 확인할 플레이어를 선택하세요.</p>
+      <div class="field-group">
+        <label>대상 플레이어</label>
+        <select id="selSpyTarget"></select>
+      </div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button id="btnCancelSpy" class="btn-ghost">취소</button>
+        <button id="btnSubmitSpy" class="btn-purple">엿보기!</button>
+      </div>
     </div>
   </div>
 
@@ -700,6 +658,117 @@
     const DATA = window.HALLYM_CLUE_DATA;
     const socket = io();
 
+    // ==================== Web Audio API BGM & SFX Engine ====================
+    const SoundEngine = (() => {
+      let ctx = null;
+      let enabled = true;
+      let currentMode = 'none'; // 'none' | 'normal' | 'suggest'
+      let timerId = null;
+      let step = 0;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'triangle', vol = 0.06, delay = 0) {
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      // 1) Normal BGM: Detective Noir Walking Bass (C minor) + subtle Rhodes-like bell
+      const normalBass = [130.81, 155.56, 174.61, 185.00, 196.00, 174.61, 155.56, 146.83];
+      const normalLead = [523.25, 0, 622.25, 0, 587.33, 0, 466.16, 493.88];
+
+      // 2) Suggestion / Disprove BGM: Tense fast detective suspense pulse!
+      const suggestBass = [110.00, 116.54, 110.00, 130.81, 110.00, 116.54, 146.83, 138.59];
+      const suggestHigh = [440.00, 466.16, 0, 523.25, 440.00, 0, 622.25, 587.33];
+
+      function tick() {
+        if (!enabled || currentMode === 'none') return;
+        if (currentMode === 'normal') {
+          const b = normalBass[step % normalBass.length];
+          const l = normalLead[step % normalLead.length];
+          playTone(b, 0.36, 'triangle', 0.045);
+          if (l > 0) playTone(l, 0.45, 'sine', 0.028);
+        } else if (currentMode === 'suggest') {
+          const b = suggestBass[step % suggestBass.length];
+          const h = suggestHigh[step % suggestHigh.length];
+          playTone(b, 0.20, 'sawtooth', 0.032);
+          if (h > 0) playTone(h, 0.18, 'triangle', 0.035);
+        }
+        step++;
+      }
+
+      function setMode(mode) {
+        if (currentMode === mode) return;
+        currentMode = mode;
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        step = 0;
+        if (!enabled || mode === 'none') return;
+        const intervalMs = mode === 'suggest' ? 280 : 520;
+        tick();
+        timerId = setInterval(tick, intervalMs);
+      }
+
+      function toggle() {
+        enabled = !enabled;
+        if (!enabled) {
+          if (timerId) { clearInterval(timerId); timerId = null; }
+        } else {
+          ensureCtx();
+          const m = currentMode;
+          currentMode = 'none';
+          setMode(m);
+        }
+        return enabled;
+      }
+
+      function sfxDice() {
+        [320, 440, 380, 520].forEach((f, i) => playTone(f, 0.07, 'square', 0.035, i * 0.05));
+      }
+      function sfxSpecial() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.06, i * 0.08));
+      }
+      function sfxWin() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, 0.28, 'triangle', 0.07, i * 0.11));
+      }
+
+      // Unlock audio on first user gesture (required by iOS Safari)
+      ['touchstart', 'click'].forEach(ev => {
+        window.addEventListener(ev, () => {
+          ensureCtx();
+          if (enabled && currentMode !== 'none' && !timerId) {
+            const m = currentMode;
+            currentMode = 'none';
+            setMode(m);
+          }
+        }, { once: false, passive: true });
+      });
+
+      return { setMode, toggle, isEnabled: () => enabled, sfxDice, sfxSpecial, sfxWin };
+    })();
+
+    // ==================== App State ====================
     const state = {
       roomCode: null,
       playerId: null,
@@ -707,14 +776,17 @@
       room: null,
       hand: [],
       reveals: [],
-      zoomMode: 'fit', // 'fit' | 'manual'
+      specialCards: [],
+      peekActive: false,
+      extraTurn: false,
+      pendingSpecialUid: null,
+      zoomMode: 'fit',
       zoomScale: 1,
-      notebook: {} // key: "cardId|playerId" -> '' | 'X' | 'O' | '?'
+      notebook: {}
     };
 
     const $ = id => document.getElementById(id);
 
-    // ---------------- Toast ----------------
     let toastTimer = null;
     function showToast(msg, bg = '#ef4444') {
       const el = $('toast');
@@ -725,7 +797,6 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    // ---------------- Session Persistence ----------------
     function saveSession() {
       if (state.roomCode && state.playerToken) {
         localStorage.setItem('hallym_clue_session', JSON.stringify({
@@ -748,7 +819,6 @@
       } catch {}
     }
 
-    // ---------------- Static Select Options ----------------
     function populateSelects() {
       const fill = (sel, list) => {
         sel.innerHTML = list.map(i => `<option value="${i.id}">${i.icon ? i.icon + ' ' : ''}${i.name}</option>`).join('');
@@ -758,80 +828,55 @@
       fill($('selAccuseSuspect'), DATA.SUSPECTS);
       fill($('selAccuseWeapon'), DATA.WEAPONS);
       fill($('selAccuseRoom'), DATA.ROOMS);
+      fill($('selTeleportRoom'), DATA.ROOMS);
     }
 
-    // ---------------- Board Scaling (100% Square Guarantee) ----------------
-    const BOARD_W = 748;
-    const BOARD_H = 778;
-
+    const BOARD_W = 748, BOARD_H = 778;
     function updateBoardScale() {
       const vp = $('boardViewport');
       const box = $('boardScaleBox');
       const canvas = $('boardCanvas');
       if (!vp || vp.clientWidth === 0) return;
-
       const availW = Math.max(260, vp.clientWidth - 14);
       const fitScale = Math.min(1, availW / BOARD_W);
       const scale = state.zoomMode === 'fit' ? fitScale : state.zoomScale;
-
       canvas.style.transform = `scale(${scale})`;
       box.style.width = `${Math.round(BOARD_W * scale)}px`;
       box.style.height = `${Math.round(BOARD_H * scale)}px`;
       $('zoomPct').textContent = `${Math.round(scale * 100)}%`;
     }
-
     const resizeObs = new ResizeObserver(() => updateBoardScale());
 
-    // ---------------- Build Static 24x25 Grid ----------------
-    const cellElements = []; // [y][x]
+    const cellElements = [];
     function initBoardGrid() {
       const gridEl = $('gridLayer');
       gridEl.innerHTML = '';
-
-      // Map "rx,ry|dir" -> true for open doorways
       const openDoors = new Set();
       for (const r of DATA.ROOMS) {
-        for (const d of r.doors) {
-          openDoors.add(`${d.roomX},${d.roomY}|${d.wallDir}`);
-        }
+        for (const d of r.doors) openDoors.add(`${d.roomX},${d.roomY}|${d.wallDir}`);
       }
-
       for (let y = 0; y < DATA.HEIGHT; y++) {
         cellElements[y] = [];
         for (let x = 0; x < DATA.WIDTH; x++) {
           const v = DATA.GRID[y][x];
           const div = document.createElement('div');
           div.className = 'cell';
-
-          if (v === 0) {
-            div.classList.add('cell-void');
-          } else if (v === 1) {
+          if (v === 0) div.classList.add('cell-void');
+          else if (v === 1) {
             div.classList.add('cell-hall');
             div.addEventListener('click', () => onHallClick(x, y));
-          } else if (v === 2) {
-            div.classList.add('cell-center');
-          } else if (v >= 11 && v <= 19) {
+          } else if (v === 2) div.classList.add('cell-center');
+          else if (v >= 11 && v <= 19) {
             div.classList.add('cell-room');
             const room = DATA.ROOM_BY_CODE[v];
-            // Add thick black walls wherever neighbor is NOT same room
             const checkWall = (nx, ny, dir) => {
               const out = nx < 0 || nx >= DATA.WIDTH || ny < 0 || ny >= DATA.HEIGHT || DATA.GRID[ny][nx] !== v;
-              if (out) {
-                if (openDoors.has(`${x},${y}|${dir}`)) {
-                  div.classList.add(`door-${dir}`);
-                } else {
-                  div.classList.add(`wall-${dir}`);
-                }
-              }
+              if (out) div.classList.add(openDoors.has(`${x},${y}|${dir}`) ? `door-${dir}` : `wall-${dir}`);
             };
-            checkWall(x, y - 1, 'top');
-            checkWall(x, y + 1, 'bottom');
-            checkWall(x - 1, y, 'left');
-            checkWall(x + 1, y, 'right');
-
+            checkWall(x, y - 1, 'top'); checkWall(x, y + 1, 'bottom');
+            checkWall(x - 1, y, 'left'); checkWall(x + 1, y, 'right');
             div.addEventListener('click', () => onRoomClick(room.id));
           }
-
           gridEl.appendChild(div);
           cellElements[y][x] = div;
         }
@@ -840,63 +885,44 @@
 
     function onHallClick(x, y) {
       if (!isMyTurn() || state.room.phase !== 'MOVING') return;
-      const ok = state.room.reachableTiles.some(t => t.x === x && t.y === y);
-      if (!ok) return;
+      if (!state.room.reachableTiles.some(t => t.x === x && t.y === y)) return;
       socket.emit('turn:move', { targetType: 'tile', x, y });
     }
-
     function onRoomClick(roomId) {
       if (!isMyTurn() || state.room.phase !== 'MOVING') return;
       if (!state.room.reachableRooms.includes(roomId)) return;
       socket.emit('turn:move', { targetType: 'room', roomId });
     }
+    function isMyTurn() { return state.room && state.room.currentPlayerId === state.playerId; }
+    function getMe() { return state.room ? state.room.players.find(p => p.id === state.playerId) : null; }
 
-    function isMyTurn() {
-      return state.room && state.room.currentPlayerId === state.playerId;
-    }
-
-    function getMe() {
-      return state.room ? state.room.players.find(p => p.id === state.playerId) : null;
-    }
-
-    // ---------------- Render Board Dynamic State ----------------
     function renderBoard() {
       const room = state.room;
       if (!room) return;
-
       const myMoving = isMyTurn() && room.phase === 'MOVING';
       const tileSet = new Set(myMoving ? room.reachableTiles.map(t => `${t.x},${t.y}`) : []);
       const roomSet = new Set(myMoving ? room.reachableRooms : []);
 
-      // Highlight reachable cells & rooms
       for (let y = 0; y < DATA.HEIGHT; y++) {
         for (let x = 0; x < DATA.WIDTH; x++) {
           const v = DATA.GRID[y][x];
           const el = cellElements[y][x];
-          if (v === 1) {
-            el.classList.toggle('reachable', tileSet.has(`${x},${y}`));
-          } else if (v >= 11 && v <= 19) {
-            const r = DATA.ROOM_BY_CODE[v];
-            el.classList.toggle('room-reachable', roomSet.has(r.id));
-          }
+          if (v === 1) el.classList.toggle('reachable', tileSet.has(`${x},${y}`));
+          else if (v >= 11 && v <= 19) el.classList.toggle('room-reachable', roomSet.has(DATA.ROOM_BY_CODE[v].id));
         }
       }
 
-      // Render Overlay Layer
       const ov = $('overlayLayer');
       ov.innerHTML = '';
 
-      // 1. Start markers
       for (const s of DATA.SUSPECTS) {
         const m = document.createElement('div');
         m.className = 'start-marker';
-        m.style.left = `${s.startX * 30 + 15}px`;
-        m.style.top = `${s.startY * 30 + 15}px`;
+        m.style.left = `${s.startX * 30 + 15}px`; m.style.top = `${s.startY * 30 + 15}px`;
         m.style.background = s.color;
         ov.appendChild(m);
       }
 
-      // 2. Center HQ (대학본부)
       const hq = document.createElement('div');
       hq.className = 'center-hq';
       hq.innerHTML = `
@@ -905,43 +931,33 @@
           <div style="font-size:15px; font-weight:900; margin-top:4px;">대학본부</div>
           <div style="font-size:10px; color:#64748b; font-weight:700;">HALLYM UNIV.</div>
         </div>
-        <div class="center-hq-bottom">
-          <div></div>
-          <div class="hq-stairs">비밀봉투</div>
-          <div></div>
-        </div>
+        <div class="center-hq-bottom"><div></div><div class="hq-stairs">비밀봉투</div><div></div></div>
       `;
       ov.appendChild(hq);
 
-      // 3. Room plaques & Secret passage badges & Enter badges
       for (const r of DATA.ROOMS) {
         const plaque = document.createElement('div');
         plaque.className = 'room-plaque';
         plaque.textContent = r.name;
-        plaque.style.left = `${r.labelPos.x * 30}px`;
-        plaque.style.top = `${r.labelPos.y * 30}px`;
+        plaque.style.left = `${r.labelPos.x * 30}px`; plaque.style.top = `${r.labelPos.y * 30}px`;
         ov.appendChild(plaque);
 
         if (r.secretPassageTo && r.secretBadgePos) {
           const sp = document.createElement('div');
           sp.className = 'secret-plaque';
           sp.textContent = r.secretLabel;
-          sp.style.left = `${r.secretBadgePos.x * 30}px`;
-          sp.style.top = `${r.secretBadgePos.y * 30}px`;
+          sp.style.left = `${r.secretBadgePos.x * 30}px`; sp.style.top = `${r.secretBadgePos.y * 30}px`;
           ov.appendChild(sp);
         }
-
         if (roomSet.has(r.id)) {
           const badge = document.createElement('div');
           badge.className = 'room-enter-badge';
           badge.textContent = '🚪 입장';
-          badge.style.left = `${r.labelPos.x * 30}px`;
-          badge.style.top = `${r.labelPos.y * 30 + 22}px`;
+          badge.style.left = `${r.labelPos.x * 30}px`; badge.style.top = `${r.labelPos.y * 30 + 22}px`;
           ov.appendChild(badge);
         }
       }
 
-      // 4. Weapons inside rooms
       const roomWeaponCount = {};
       for (const w of DATA.WEAPONS) {
         const rid = room.weapons[w.id] || w.defaultRoom;
@@ -951,18 +967,14 @@
         const slot = r.weaponSlots[idx % r.weaponSlots.length];
         const wp = document.createElement('div');
         wp.className = 'weapon-piece';
-        wp.textContent = w.icon;
-        wp.title = w.name;
-        wp.style.left = `${slot.x * 30 + 15}px`;
-        wp.style.top = `${slot.y * 30 + 15}px`;
+        wp.textContent = w.icon; wp.title = w.name;
+        wp.style.left = `${slot.x * 30 + 15}px`; wp.style.top = `${slot.y * 30 + 15}px`;
         ov.appendChild(wp);
       }
 
-      // 5. Suspect Tokens
       const curPlayer = room.players[room.currentTurnIndex];
       const activeSuspectId = curPlayer ? curPlayer.suspectId : null;
       const roomTokenCount = {};
-
       for (const s of DATA.SUSPECTS) {
         const pos = room.tokens[s.id];
         if (!pos) continue;
@@ -972,41 +984,30 @@
           const idx = roomTokenCount[pos.roomId] || 0;
           roomTokenCount[pos.roomId] = idx + 1;
           const slot = r.tokenSlots[idx % r.tokenSlots.length];
-          px = slot.x * 30 + 15;
-          py = slot.y * 30 + 15;
+          px = slot.x * 30 + 15; py = slot.y * 30 + 15;
         } else {
-          px = pos.x * 30 + 15;
-          py = pos.y * 30 + 15;
+          px = pos.x * 30 + 15; py = pos.y * 30 + 15;
         }
-
         const tk = document.createElement('div');
         tk.className = 'token-piece' + (s.id === activeSuspectId ? ' active-turn' : '');
-        tk.style.left = `${px}px`;
-        tk.style.top = `${py}px`;
-        tk.style.background = s.color;
-        tk.style.color = s.textColor;
-        tk.textContent = s.short;
-        tk.title = s.name;
+        tk.style.left = `${px}px`; tk.style.top = `${py}px`;
+        tk.style.background = s.color; tk.style.color = s.textColor;
+        tk.textContent = s.short; tk.title = s.name;
         ov.appendChild(tk);
       }
     }
 
-    // ---------------- Render Lobby ----------------
     function renderLobby() {
-      const room = state.room;
-      const me = getMe();
+      const room = state.room, me = getMe();
       if (!room || !me) return;
-
       $('lobbyCode').textContent = room.code;
       $('lobbyPlayerCount').textContent = room.players.length;
-
       const isHost = room.hostId === state.playerId;
       $('hostOptionCard').classList.toggle('hidden', !isHost);
       $('guestWaitCard').classList.toggle('hidden', isHost);
       $('btnAddBot').classList.toggle('hidden', !isHost || room.players.length >= 6);
       $('chkPublicExtra').checked = !!room.options.publicExtraCards;
 
-      // Character grid
       const charGrid = $('charGrid');
       charGrid.innerHTML = '';
       for (const s of DATA.SUSPECTS) {
@@ -1024,7 +1025,6 @@
         charGrid.appendChild(btn);
       }
 
-      // Player list
       const pList = $('lobbyPlayerList');
       pList.innerHTML = '';
       for (const p of room.players) {
@@ -1034,10 +1034,7 @@
         row.innerHTML = `
           <div class="player-left">
             <div class="char-dot" style="width:24px;height:24px;font-size:11px;background:${s.color};color:${s.textColor};">${s.short}</div>
-            <div>
-              <b>${p.nickname}</b>
-              <span style="font-size:12px;color:var(--muted);margin-left:4px;">(${s.name})</span>
-            </div>
+            <div><b>${escapeHtml(p.nickname)}</b> <span style="font-size:12px;color:var(--muted);">(${s.name})</span></div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
             ${p.id === room.hostId ? '<span class="tag tag-host">방장</span>' : ''}
@@ -1051,32 +1048,95 @@
       });
     }
 
-    // ---------------- Render Game UI ----------------
     const PHASE_LABEL = {
       TURN_START: '주사위 / 이동 선택',
       MOVING: '이동할 칸 선택',
-      SUGGESTION: '추리 진행',
-      DISPROVING: '반박 카드 대기',
+      SUGGESTION: '🔍 추리 진행 중',
+      DISPROVING: '✋ 반박 카드 대기',
       TURN_END: '턴 마무리',
       GAME_OVER: '게임 종료'
     };
 
+    function triggerSpecialCard(uid, cardId) {
+      if (cardId === 'teleport') {
+        state.pendingSpecialUid = uid;
+        $('modalTeleport').classList.remove('hidden');
+      } else if (cardId === 'spy_random') {
+        state.pendingSpecialUid = uid;
+        const others = state.room.players.filter(p => p.id !== state.playerId && p.cardCount > 0);
+        if (others.length === 0) return showToast('카드를 가진 다른 플레이어가 없습니다.');
+        $('selSpyTarget').innerHTML = others.map(p => `<option value="${p.id}">${escapeHtml(p.nickname)} (${DATA.SUSPECT_BY_ID[p.suspectId].name})</option>`).join('');
+        $('modalSpy').classList.remove('hidden');
+      } else {
+        socket.emit('special:use', { uid });
+      }
+    }
+
+    function renderSpecialCardsUI() {
+      $('specialCountBadge').textContent = state.specialCards.length;
+      $('tabBtnCards').textContent = state.specialCards.length > 0 ? `🃏 카드 (✨${state.specialCards.length})` : '🃏 카드 & 특수';
+
+      // Status pills
+      const pills = $('myStatusPills');
+      let pillHtml = '';
+      if (state.peekActive) pillHtml += `<span class="status-pill">👀 같이 보기 예약됨</span>`;
+      if (state.extraTurn) pillHtml += `<span class="status-pill">⚡ 한 턴 더 적용됨</span>`;
+      pills.innerHTML = pillHtml;
+
+      const buildItem = (inst) => {
+        const sc = DATA.SPECIAL_BY_ID[inst.cardId];
+        return `
+          <div class="special-card-item">
+            <div class="special-card-info">
+              <div class="special-card-title">${sc.icon} ${sc.name}</div>
+              <div style="color:var(--muted);">${sc.desc}</div>
+            </div>
+            <button class="btn-purple" style="flex-shrink:0;" data-use-special="${inst.uid}" data-special-id="${inst.cardId}">사용</button>
+          </div>
+        `;
+      };
+
+      const fullWrap = $('mySpecialList');
+      if (state.specialCards.length === 0) {
+        fullWrap.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">보유한 특수카드가 없습니다. (주사위 1번에서 ❓가 나오면 획득!)</div>';
+        $('quickSpecialBox').classList.add('hidden');
+      } else {
+        const html = state.specialCards.map(buildItem).join('');
+        fullWrap.innerHTML = html;
+        $('quickSpecialList').innerHTML = html;
+        $('quickSpecialBox').classList.remove('hidden');
+
+        document.querySelectorAll('[data-use-special]').forEach(btn => {
+          btn.onclick = () => triggerSpecialCard(btn.dataset.useSpecial, btn.dataset.specialId);
+        });
+      }
+    }
+
     function renderGameUI() {
-      const room = state.room;
-      const me = getMe();
+      const room = state.room, me = getMe();
       if (!room || !me) return;
+
+      // Sync BGM mode automatically!
+      if (room.phase === 'SUGGESTION' || room.phase === 'DISPROVING') {
+        SoundEngine.setMode('suggest');
+      } else if (room.phase === 'GAME_OVER') {
+        SoundEngine.setMode('none');
+      } else {
+        SoundEngine.setMode('normal');
+      }
 
       const mySuspect = DATA.SUSPECT_BY_ID[me.suspectId];
       $('topRoomCode').textContent = room.code;
       $('topMyInfo').textContent = `${me.nickname} (${mySuspect.name})`;
 
-      // Turn Banner
       const curP = room.players[room.currentTurnIndex];
       const curS = curP ? DATA.SUSPECT_BY_ID[curP.suspectId] : DATA.SUSPECTS[0];
       const curPos = curP ? room.tokens[curP.suspectId] : null;
       const locText = curPos?.roomId ? DATA.ROOM_BY_ID[curPos.roomId].name : (curPos ? `복도 (${curPos.x}, ${curPos.y})` : '-');
 
-      $('turnBanner').classList.toggle('my-turn', isMyTurn());
+      const inSuggest = (room.phase === 'SUGGESTION' || room.phase === 'DISPROVING');
+      $('turnBanner').classList.toggle('my-turn', isMyTurn() && !inSuggest);
+      $('turnBanner').classList.toggle('suggest-mode', inSuggest);
       $('turnDot').style.background = curS.color;
       $('turnDot').style.color = curS.textColor;
       $('turnDot').textContent = curS.short;
@@ -1084,17 +1144,21 @@
       $('turnSub').textContent = `현재 위치: ${locText}`;
       $('turnPhaseBadge').textContent = PHASE_LABEL[room.phase] || room.phase;
 
-      // Action Box
       const box = $('actionBox');
       box.innerHTML = '';
 
       if (room.dice) {
+        const d1Html = room.dice.isSpecial
+          ? `<div class="die-cube special-die">❓<span class="die-sub">1</span></div>`
+          : `<div class="die-cube">${room.dice.d1}</div>`;
+        const bonusHtml = room.dice.bonusSteps ? `<span style="font-size:13px;color:#e9d5ff;">(+${room.dice.bonusSteps})</span>` : '';
         box.innerHTML += `
           <div class="dice-display">
-            <div class="die-cube">${room.dice.d1}</div>
+            ${d1Html}
             <span>+</span>
             <div class="die-cube">${room.dice.d2}</div>
             <span style="color:var(--accent);">= ${room.dice.total}</span>
+            ${bonusHtml}
           </div>
         `;
       }
@@ -1111,13 +1175,12 @@
           stack.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;">${curP ? curP.nickname : '상대방'}님의 행동을 기다리는 중...</div>`;
         }
       } else {
-        // My Turn Controls
         const myPos = room.tokens[me.suspectId];
         if (room.phase === 'TURN_START') {
           const btnRoll = document.createElement('button');
           btnRoll.className = 'btn-amber btn-full';
-          btnRoll.textContent = '🎲 주사위 굴리기 (2d6)';
-          btnRoll.onclick = () => socket.emit('turn:roll');
+          btnRoll.textContent = '🎲 주사위 굴리기 (❓포함 2d6)';
+          btnRoll.onclick = () => { SoundEngine.sfxDice(); socket.emit('turn:roll'); };
           stack.appendChild(btnRoll);
 
           if (myPos?.roomId) {
@@ -1144,7 +1207,6 @@
           tip.textContent = '보드에서 파란 복도 또는 초록색 방을 터치하세요.';
           stack.appendChild(tip);
 
-          // One-touch room entry buttons!
           for (const rid of room.reachableRooms) {
             const r = DATA.ROOM_BY_ID[rid];
             const btnEnter = document.createElement('button');
@@ -1172,7 +1234,7 @@
         } else if (room.phase === 'TURN_END') {
           const btnEnd = document.createElement('button');
           btnEnd.className = 'btn-primary btn-full';
-          btnEnd.textContent = '⏭️ 턴 종료하기';
+          btnEnd.textContent = state.extraTurn ? '⚡ 턴 종료 (내 차례 한 번 더!)' : '⏭️ 턴 종료하기';
           btnEnd.onclick = () => socket.emit('turn:end');
           stack.appendChild(btnEnd);
         }
@@ -1188,7 +1250,6 @@
       }
       box.appendChild(stack);
 
-      // Public extra cards
       if (room.publicExtraCards && room.publicExtraCards.length > 0) {
         $('publicExtraBox').classList.remove('hidden');
         $('publicExtraList').textContent = room.publicExtraCards.map(id => DATA.CARD_BY_ID[id].name).join(' · ');
@@ -1196,7 +1257,6 @@
         $('publicExtraBox').classList.add('hidden');
       }
 
-      // Logs
       const logEl = $('logList');
       logEl.innerHTML = room.logs.map(l => `
         <div class="log-item ${l.type || ''}">
@@ -1204,8 +1264,8 @@
         </div>
       `).join('');
 
-      // Game Over Modal
       if (room.phase === 'GAME_OVER' && room.solution) {
+        SoundEngine.sfxWin();
         const sol = room.solution;
         const winner = room.players.find(p => p.id === room.winnerId);
         $('gameOverTitle').textContent = winner ? `🎉 ${winner.nickname}님 승리!` : '💀 전원 탈락!';
@@ -1224,10 +1284,7 @@
           const b = document.createElement('button');
           b.className = 'btn-amber btn-full';
           b.textContent = '🔄 새 게임 (로비로 돌아가기)';
-          b.onclick = () => {
-            $('modalGameOver').classList.add('hidden');
-            socket.emit('game:backToLobby');
-          };
+          b.onclick = () => { $('modalGameOver').classList.add('hidden'); socket.emit('game:backToLobby'); };
           act.appendChild(b);
         } else {
           act.innerHTML = `<div style="font-size:13px;color:var(--muted);">방장이 로비로 이동하면 새 게임을 시작할 수 있습니다.</div>`;
@@ -1238,6 +1295,7 @@
       }
 
       renderBoard();
+      renderSpecialCardsUI();
       renderMyCards();
       renderNotebook();
     }
@@ -1246,7 +1304,6 @@
       return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    // ---------------- Render Private Cards ----------------
     function renderMyCards() {
       const grid = $('myCardsGrid');
       const typeLabel = { suspect: '용의자', weapon: '범행도구', room: '장소' };
@@ -1258,45 +1315,33 @@
           const badge = c.type === 'suspect'
             ? `<span class="char-dot" style="width:24px;height:24px;font-size:11px;background:${c.color};color:${DATA.SUSPECT_BY_ID[cid].textColor};">${DATA.SUSPECT_BY_ID[cid].short}</span>`
             : `<span style="font-size:18px;">${c.icon}</span>`;
-          return `
-            <div class="clue-card">
-              ${badge}
-              <div>
-                <span class="clue-card-type">${typeLabel[c.type]}</span>
-                ${c.name}
-              </div>
-            </div>
-          `;
+          return `<div class="clue-card">${badge}<div><span class="clue-card-type">${typeLabel[c.type]}</span>${c.name}</div></div>`;
         }).join('');
       }
 
       const rev = $('revealHistory');
       if (state.reveals.length === 0) {
-        rev.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">아직 반박으로 확인받은 카드가 없습니다.</div>';
+        rev.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">아직 확인받은 카드가 없습니다.</div>';
       } else {
-        rev.innerHTML = state.reveals.map(r => `
-          <div class="log-item disprove">
-            <span class="log-time">${r.time}</span>
-            <b>${escapeHtml(r.fromNickname)}</b>님이 <b>[${r.cardName}]</b> 카드를 보여주었습니다.
-          </div>
-        `).join('');
+        rev.innerHTML = state.reveals.map(r => {
+          const prefix = r.viaPeek ? '👀[같이보기] ' : r.viaSpy ? '🕵️[엿보기] ' : '';
+          return `
+            <div class="log-item disprove">
+              <span class="log-time">${r.time}</span>
+              ${prefix}<b>${escapeHtml(r.fromNickname)}</b>님의 <b>[${r.cardName}]</b> 카드
+            </div>
+          `;
+        }).join('');
       }
     }
 
-    // ---------------- Detective Notebook ----------------
-    function notebookStorageKey() {
-      return `hallym_clue_nb_${state.roomCode}_${state.playerId}`;
-    }
+    function notebookStorageKey() { return `hallym_clue_nb_${state.roomCode}_${state.playerId}`; }
     function loadNotebook() {
-      try {
-        const raw = localStorage.getItem(notebookStorageKey());
-        state.notebook = raw ? JSON.parse(raw) : {};
-      } catch { state.notebook = {}; }
+      try { state.notebook = JSON.parse(localStorage.getItem(notebookStorageKey()) || '{}'); }
+      catch { state.notebook = {}; }
     }
     function saveNotebook() {
-      try {
-        localStorage.setItem(notebookStorageKey(), JSON.stringify(state.notebook));
-      } catch {}
+      try { localStorage.setItem(notebookStorageKey(), JSON.stringify(state.notebook)); } catch {}
     }
 
     function renderNotebook() {
@@ -1304,7 +1349,6 @@
       if (!room) return;
       const tbl = $('notebookTable');
       const players = room.players;
-
       let html = `<thead><tr><th>항목</th>${players.map(p => {
         const s = DATA.SUSPECT_BY_ID[p.suspectId];
         return `<th title="${escapeHtml(p.nickname)}"><span style="color:${s.color};">●</span> ${escapeHtml(p.nickname.slice(0, 3))}</th>`;
@@ -1315,7 +1359,6 @@
         { title: '🔪 범행도구 (9)', items: DATA.WEAPONS },
         { title: '🏛️ 한림대 캠퍼스 (9)', items: DATA.ROOMS }
       ];
-
       for (const g of groups) {
         html += `<tr class="nb-section"><td colspan="${players.length + 1}">${g.title}</td></tr>`;
         for (const item of g.items) {
@@ -1331,37 +1374,35 @@
       }
       html += '</tbody>';
       tbl.innerHTML = html;
-
       tbl.querySelectorAll('.nb-cell').forEach(td => {
         td.addEventListener('click', () => {
           const key = td.dataset.nb;
           const order = ['', 'X', 'O', '?'];
-          const cur = state.notebook[key] || '';
-          state.notebook[key] = order[(order.indexOf(cur) + 1) % order.length];
+          state.notebook[key] = order[(order.indexOf(state.notebook[key] || '') + 1) % order.length];
           saveNotebook();
           renderNotebook();
         });
       });
     }
 
-    // ---------------- Modals ----------------
     function openSuggestModal(curRoom) {
       $('suggestRoomText').textContent = `현재 방: 🏛️ ${curRoom.name}`;
       $('modalSuggest').classList.remove('hidden');
     }
 
-    // ---------------- Screen Switching ----------------
     function syncScreen() {
       if (!state.room) {
         $('homeScreen').classList.remove('hidden');
         $('lobbyScreen').classList.add('hidden');
         $('gameScreen').classList.add('hidden');
+        SoundEngine.setMode('none');
         return;
       }
       $('homeScreen').classList.add('hidden');
       if (state.room.phase === 'LOBBY') {
         $('lobbyScreen').classList.remove('hidden');
         $('gameScreen').classList.add('hidden');
+        SoundEngine.setMode('none');
         renderLobby();
       } else {
         $('lobbyScreen').classList.add('hidden');
@@ -1371,7 +1412,7 @@
       }
     }
 
-    // ---------------- Socket Events ----------------
+    // ==================== Socket Events ====================
     socket.on('error:msg', (msg) => showToast(msg));
 
     socket.on('room:joined', ({ roomCode, playerId, playerToken }) => {
@@ -1387,10 +1428,24 @@
       syncScreen();
     });
 
-    socket.on('private:sync', ({ hand, reveals }) => {
+    socket.on('private:sync', ({ hand, reveals, specialCards, peekActive, extraTurn }) => {
       state.hand = hand || [];
       state.reveals = reveals || [];
+      state.specialCards = specialCards || [];
+      state.peekActive = !!peekActive;
+      state.extraTurn = !!extraTurn;
+      renderSpecialCardsUI();
       renderMyCards();
+    });
+
+    socket.on('private:specialDrawn', (sc) => {
+      SoundEngine.sfxSpecial();
+      $('specialDrawnBox').innerHTML = `
+        <div style="font-size:32px; margin-bottom:6px;">${sc.icon}</div>
+        <div style="font-size:18px; font-weight:900; color:#f5d0fe; margin-bottom:6px;">${sc.name}</div>
+        <div style="font-size:13px; color:var(--muted);">${sc.desc}</div>
+      `;
+      $('modalSpecialDrawn').classList.remove('hidden');
     });
 
     socket.on('private:disproveRequest', (req) => {
@@ -1415,19 +1470,26 @@
     });
 
     socket.on('private:disproveReveal', (rev) => {
+      SoundEngine.sfxSpecial();
       const c = DATA.CARD_BY_ID[rev.cardId];
-      $('revealDesc').textContent = `${rev.fromNickname}님이 아래 카드를 비공개로 보여주었습니다.`;
+      $('revealTitle').textContent = rev.viaPeek ? '👀 [같이 보기] 반박 카드 엿보기!' : rev.viaSpy ? '🕵️ [엿보기] 상대방 카드 확인!' : '🔐 비공개 반박 카드 확인';
+      $('revealDesc').textContent = `${rev.fromNickname}님이 가진 아래 카드를 확인했습니다.`;
       $('revealCardBox').textContent = `${c.icon ? c.icon + ' ' : '👤 '}${c.name}`;
       $('modalReveal').classList.remove('hidden');
     });
 
-    // ---------------- UI Listeners ----------------
+    // ==================== UI Listeners ====================
+    $('btnBgmToggle').onclick = () => {
+      const on = SoundEngine.toggle();
+      $('btnBgmToggle').textContent = on ? '🔊 BGM' : '🔇 음소거';
+      $('btnBgmToggle').classList.toggle('active', on);
+    };
+
     $('btnCreateRoom').onclick = () => {
       const nickname = $('inputNickname').value.trim();
       if (!nickname) return showToast('닉네임을 먼저 입력해 주세요.');
       socket.emit('room:create', { nickname });
     };
-
     $('btnJoinRoom').onclick = () => {
       const nickname = $('inputNickname').value.trim();
       const roomCode = $('inputRoomCode').value.trim().toUpperCase();
@@ -1435,35 +1497,27 @@
       if (roomCode.length < 4) return showToast('방 코드를 입력해 주세요.');
       socket.emit('room:join', { roomCode, nickname });
     };
-
     $('btnReconnect').onclick = () => {
       try {
         const s = JSON.parse(localStorage.getItem('hallym_clue_session'));
         if (s) socket.emit('room:join', { roomCode: s.roomCode, nickname: s.nickname, playerToken: s.playerToken });
       } catch {}
     };
-
     $('btnClearSession').onclick = () => {
       localStorage.removeItem('hallym_clue_session');
       $('reconnectCard').classList.add('hidden');
     };
-
     $('btnCopyCode').onclick = () => {
       if (!state.roomCode) return;
       navigator.clipboard?.writeText(state.roomCode);
       showToast(`방 코드 [${state.roomCode}] 복사 완료!`, '#16a34a');
     };
     $('topRoomCode').onclick = () => $('btnCopyCode').click();
-
     $('chkPublicExtra').onchange = (e) => socket.emit('lobby:toggleOption', { publicExtraCards: e.target.checked });
     $('btnAddBot').onclick = () => socket.emit('lobby:addBot');
     $('btnStartGame').onclick = () => socket.emit('game:start');
-    $('btnLeaveLobby').onclick = () => {
-      localStorage.removeItem('hallym_clue_session');
-      location.reload();
-    };
+    $('btnLeaveLobby').onclick = () => { localStorage.removeItem('hallym_clue_session'); location.reload(); };
 
-    // Zoom
     $('btnZoomFit').onclick = () => { state.zoomMode = 'fit'; updateBoardScale(); };
     $('btnZoomIn').onclick = () => {
       const vp = $('boardViewport');
@@ -1480,28 +1534,33 @@
       updateBoardScale();
     };
 
-    // Tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        ['control', 'cards', 'notebook'].forEach(t => {
-          $(`tab-${t}`).classList.toggle('hidden', btn.dataset.tab !== t);
-        });
+        ['control', 'cards', 'notebook'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', btn.dataset.tab !== t));
       });
     });
 
-    // Modals
     $('btnCancelSuggest').onclick = () => $('modalSuggest').classList.add('hidden');
     $('btnSubmitSuggest').onclick = () => {
       $('modalSuggest').classList.add('hidden');
-      socket.emit('turn:suggest', {
-        suspectId: $('selSuggestSuspect').value,
-        weaponId: $('selSuggestWeapon').value
-      });
+      socket.emit('turn:suggest', { suspectId: $('selSuggestSuspect').value, weaponId: $('selSuggestWeapon').value });
+    };
+    $('btnCloseReveal').onclick = () => $('modalReveal').classList.add('hidden');
+    $('btnCloseSpecialDrawn').onclick = () => $('modalSpecialDrawn').classList.add('hidden');
+
+    $('btnCancelTeleport').onclick = () => $('modalTeleport').classList.add('hidden');
+    $('btnSubmitTeleport').onclick = () => {
+      $('modalTeleport').classList.add('hidden');
+      socket.emit('special:use', { uid: state.pendingSpecialUid, targetRoomId: $('selTeleportRoom').value });
     };
 
-    $('btnCloseReveal').onclick = () => $('modalReveal').classList.add('hidden');
+    $('btnCancelSpy').onclick = () => $('modalSpy').classList.add('hidden');
+    $('btnSubmitSpy').onclick = () => {
+      $('modalSpy').classList.add('hidden');
+      socket.emit('special:use', { uid: state.pendingSpecialUid, targetPlayerId: $('selSpyTarget').value });
+    };
 
     $('btnCancelAccuse').onclick = () => $('modalAccuse').classList.add('hidden');
     $('btnSubmitAccuse').onclick = () => {
@@ -1513,34 +1572,25 @@
       });
     };
 
-    // Chat
     $('btnSendChat').onclick = () => {
       const txt = $('chatInput').value.trim();
       if (!txt) return;
       socket.emit('chat:send', { text: txt });
       $('chatInput').value = '';
     };
-    $('chatInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') $('btnSendChat').click();
-    });
+    $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnSendChat').click(); });
 
-    // Auto mark my cards + public extra cards in notebook
     $('btnAutoMark').onclick = () => {
       if (!state.room) return;
-      for (const cid of state.hand) {
-        state.notebook[`${cid}|${state.playerId}`] = 'O';
-      }
+      for (const cid of state.hand) state.notebook[`${cid}|${state.playerId}`] = 'O';
       for (const cid of (state.room.publicExtraCards || [])) {
-        for (const p of state.room.players) {
-          state.notebook[`${cid}|${p.id}`] = 'X';
-        }
+        for (const p of state.room.players) state.notebook[`${cid}|${p.id}`] = 'X';
       }
       saveNotebook();
       renderNotebook();
       showToast('내 카드(O)와 중앙 공개 카드(X)를 노트에 표시했습니다!', '#16a34a');
     };
 
-    // Init
     populateSelects();
     initBoardGrid();
     loadSessionBanner();
