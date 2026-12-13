@@ -18,10 +18,7 @@
       }
     };
 
-    // Base interior hallways
     fill(1, 1, 22, 23, 1);
-
-    // Outer edge hallways
     fill(0, 7, 0, 8, 1);
     fill(0, 16, 0, 18, 1);
     fill(23, 6, 23, 7, 1);
@@ -30,24 +27,20 @@
     g[0][14] = 1;
     g[24][7] = 1;
 
-    // Decorative outer grass notches
     g[1][6] = 0;
     g[1][17] = 0;
 
-    // 9 Rooms
-    fill(0, 1, 5, 6, 11); g[6][0] = 0;                 // R1 자연과학관
-    fill(8, 2, 15, 7, 12); fill(10, 1, 13, 1, 12);     // R2 생명과학관
-    fill(18, 1, 23, 5, 13); g[5][23] = 0;              // R3 CLC
-    fill(18, 8, 23, 12, 14);                           // R4 국제관
-    fill(0, 10, 7, 15, 15); fill(0, 9, 4, 9, 15);      // R5 공학관
-    fill(18, 14, 23, 18, 16); fill(17, 15, 17, 17, 16); g[13][23] = 0; // R6 운동장
-    fill(0, 19, 6, 24, 17);                            // R7 도서관
-    fill(9, 18, 14, 24, 18);                           // R8 춘천성심병원
-    fill(17, 21, 23, 24, 19);                          // R9 기숙사
+    fill(0, 1, 5, 6, 11); g[6][0] = 0;
+    fill(8, 2, 15, 7, 12); fill(10, 1, 13, 1, 12);
+    fill(18, 1, 23, 5, 13); g[5][23] = 0;
+    fill(18, 8, 23, 12, 14);
+    fill(0, 10, 7, 15, 15); fill(0, 9, 4, 9, 15);
+    fill(18, 14, 23, 18, 16); fill(17, 15, 17, 17, 16); g[13][23] = 0;
+    fill(0, 19, 6, 24, 17);
+    fill(9, 18, 14, 24, 18);
+    fill(17, 21, 23, 24, 19);
 
-    // Center: 대학본부 (비밀 봉투)
     fill(10, 10, 14, 16, 2);
-
     return g;
   }
 
@@ -78,152 +71,130 @@
     {
       id: 'R1', tileCode: 11, name: '자연과학관',
       secretPassageTo: 'R9', secretLabel: '↗ 기숙사 비밀통로',
-      labelPos: { x: 2.8, y: 3.3 },
-      secretBadgePos: { x: 2.8, y: 1.55 },
-      doors: [
-        { hallwayX: 4, hallwayY: 7, roomX: 4, roomY: 6, wallDir: 'bottom' }
-      ],
-      tokenSlots: [
-        { x: 1, y: 4 }, { x: 2, y: 4 }, { x: 3, y: 4 },
-        { x: 1, y: 5 }, { x: 2, y: 5 }, { x: 3, y: 5 }
-      ],
-      weaponSlots: [
-        { x: 4, y: 2 }, { x: 5, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 5 }, { x: 5, y: 5 }
-      ]
+      labelPos: { x: 2.8, y: 3.3 }, secretBadgePos: { x: 2.8, y: 1.55 },
+      doors: [{ hallwayX: 4, hallwayY: 7, roomX: 4, roomY: 6, wallDir: 'bottom' }],
+      tokenSlots: [{ x: 1, y: 4 }, { x: 2, y: 4 }, { x: 3, y: 4 }, { x: 1, y: 5 }, { x: 2, y: 5 }, { x: 3, y: 5 }],
+      weaponSlots: [{ x: 4, y: 2 }, { x: 5, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 5 }, { x: 5, y: 5 }]
     },
     {
       id: 'R2', tileCode: 12, name: '생명과학관',
-      secretPassageTo: null,
-      labelPos: { x: 11.5, y: 4.3 },
+      secretPassageTo: null, labelPos: { x: 11.5, y: 4.3 },
       doors: [
         { hallwayX: 7,  hallwayY: 5, roomX: 8,  roomY: 5, wallDir: 'left' },
         { hallwayX: 9,  hallwayY: 8, roomX: 9,  roomY: 7, wallDir: 'bottom' },
         { hallwayX: 14, hallwayY: 8, roomX: 14, roomY: 7, wallDir: 'bottom' },
         { hallwayX: 16, hallwayY: 5, roomX: 15, roomY: 5, wallDir: 'right' }
       ],
-      tokenSlots: [
-        { x: 10, y: 2 }, { x: 11, y: 2 }, { x: 12, y: 2 },
-        { x: 10, y: 6 }, { x: 11, y: 6 }, { x: 12, y: 6 }
-      ],
-      weaponSlots: [
-        { x: 9, y: 3 }, { x: 14, y: 3 }, { x: 9, y: 6 }, { x: 13, y: 6 }, { x: 14, y: 6 }
-      ]
+      tokenSlots: [{ x: 10, y: 2 }, { x: 11, y: 2 }, { x: 12, y: 2 }, { x: 10, y: 6 }, { x: 11, y: 6 }, { x: 12, y: 6 }],
+      weaponSlots: [{ x: 9, y: 3 }, { x: 14, y: 3 }, { x: 9, y: 6 }, { x: 13, y: 6 }, { x: 14, y: 6 }]
     },
     {
       id: 'R3', tileCode: 13, name: 'CLC',
       secretPassageTo: 'R7', secretLabel: '↙ 도서관 비밀통로',
-      labelPos: { x: 20.6, y: 2.6 },
-      secretBadgePos: { x: 20.6, y: 4.4 },
-      doors: [
-        { hallwayX: 18, hallwayY: 6, roomX: 18, roomY: 5, wallDir: 'bottom' }
-      ],
-      tokenSlots: [
-        { x: 19, y: 1 }, { x: 20, y: 1 }, { x: 21, y: 1 },
-        { x: 19, y: 3 }, { x: 20, y: 3 }, { x: 21, y: 3 }
-      ],
-      weaponSlots: [
-        { x: 22, y: 1 }, { x: 22, y: 2 }, { x: 22, y: 3 }, { x: 21, y: 4 }, { x: 19, y: 4 }
-      ]
+      labelPos: { x: 20.6, y: 2.6 }, secretBadgePos: { x: 20.6, y: 4.4 },
+      doors: [{ hallwayX: 18, hallwayY: 6, roomX: 18, roomY: 5, wallDir: 'bottom' }],
+      tokenSlots: [{ x: 19, y: 1 }, { x: 20, y: 1 }, { x: 21, y: 1 }, { x: 19, y: 3 }, { x: 20, y: 3 }, { x: 21, y: 3 }],
+      weaponSlots: [{ x: 22, y: 1 }, { x: 22, y: 2 }, { x: 22, y: 3 }, { x: 21, y: 4 }, { x: 19, y: 4 }]
     },
     {
       id: 'R4', tileCode: 14, name: '국제관',
-      secretPassageTo: null,
-      labelPos: { x: 20.6, y: 10.0 },
+      secretPassageTo: null, labelPos: { x: 20.6, y: 10.0 },
       doors: [
         { hallwayX: 17, hallwayY: 9,  roomX: 18, roomY: 9,  wallDir: 'left' },
         { hallwayX: 22, hallwayY: 13, roomX: 22, roomY: 12, wallDir: 'bottom' }
       ],
-      tokenSlots: [
-        { x: 19, y: 8 }, { x: 20, y: 8 }, { x: 21, y: 8 },
-        { x: 19, y: 11 }, { x: 20, y: 11 }, { x: 21, y: 11 }
-      ],
-      weaponSlots: [
-        { x: 22, y: 8 }, { x: 22, y: 9 }, { x: 18, y: 11 }, { x: 22, y: 11 }, { x: 19, y: 12 }
-      ]
+      tokenSlots: [{ x: 19, y: 8 }, { x: 20, y: 8 }, { x: 21, y: 8 }, { x: 19, y: 11 }, { x: 20, y: 11 }, { x: 21, y: 11 }],
+      weaponSlots: [{ x: 22, y: 8 }, { x: 22, y: 9 }, { x: 18, y: 11 }, { x: 22, y: 11 }, { x: 19, y: 12 }]
     },
     {
       id: 'R5', tileCode: 15, name: '공학관',
-      secretPassageTo: null,
-      labelPos: { x: 3.5, y: 12.2 },
+      secretPassageTo: null, labelPos: { x: 3.5, y: 12.2 },
       doors: [
         { hallwayX: 8, hallwayY: 12, roomX: 7, roomY: 12, wallDir: 'right' },
         { hallwayX: 6, hallwayY: 16, roomX: 6, roomY: 15, wallDir: 'bottom' }
       ],
-      tokenSlots: [
-        { x: 1, y: 10 }, { x: 2, y: 10 }, { x: 3, y: 10 },
-        { x: 1, y: 14 }, { x: 2, y: 14 }, { x: 3, y: 14 }
-      ],
-      weaponSlots: [
-        { x: 5, y: 10 }, { x: 6, y: 10 }, { x: 5, y: 14 }, { x: 4, y: 14 }, { x: 1, y: 13 }
-      ]
+      tokenSlots: [{ x: 1, y: 10 }, { x: 2, y: 10 }, { x: 3, y: 10 }, { x: 1, y: 14 }, { x: 2, y: 14 }, { x: 3, y: 14 }],
+      weaponSlots: [{ x: 5, y: 10 }, { x: 6, y: 10 }, { x: 5, y: 14 }, { x: 4, y: 14 }, { x: 1, y: 13 }]
     },
     {
       id: 'R6', tileCode: 16, name: '운동장',
-      secretPassageTo: null,
-      labelPos: { x: 20.6, y: 16.0 },
+      secretPassageTo: null, labelPos: { x: 20.6, y: 16.0 },
       doors: [
         { hallwayX: 20, hallwayY: 13, roomX: 20, roomY: 14, wallDir: 'top' },
         { hallwayX: 16, hallwayY: 16, roomX: 17, roomY: 16, wallDir: 'left' }
       ],
-      tokenSlots: [
-        { x: 18, y: 14 }, { x: 19, y: 14 }, { x: 22, y: 14 },
-        { x: 18, y: 17 }, { x: 19, y: 17 }, { x: 20, y: 17 }
-      ],
-      weaponSlots: [
-        { x: 22, y: 15 }, { x: 22, y: 17 }, { x: 21, y: 17 }, { x: 18, y: 15 }, { x: 19, y: 18 }
-      ]
+      tokenSlots: [{ x: 18, y: 14 }, { x: 19, y: 14 }, { x: 22, y: 14 }, { x: 18, y: 17 }, { x: 19, y: 17 }, { x: 20, y: 17 }],
+      weaponSlots: [{ x: 22, y: 15 }, { x: 22, y: 17 }, { x: 21, y: 17 }, { x: 18, y: 15 }, { x: 19, y: 18 }]
     },
     {
       id: 'R7', tileCode: 17, name: '도서관',
       secretPassageTo: 'R3', secretLabel: '↗ CLC 비밀통로',
-      labelPos: { x: 3.1, y: 21.8 },
-      secretBadgePos: { x: 3.1, y: 19.7 },
-      doors: [
-        { hallwayX: 6, hallwayY: 18, roomX: 6, roomY: 19, wallDir: 'top' }
-      ],
-      tokenSlots: [
-        { x: 1, y: 23 }, { x: 2, y: 23 }, { x: 3, y: 23 },
-        { x: 4, y: 23 }, { x: 5, y: 23 }, { x: 1, y: 20 }
-      ],
-      weaponSlots: [
-        { x: 5, y: 20 }, { x: 5, y: 21 }, { x: 5, y: 22 }, { x: 1, y: 22 }, { x: 2, y: 24 }
-      ]
+      labelPos: { x: 3.1, y: 21.8 }, secretBadgePos: { x: 3.1, y: 19.7 },
+      doors: [{ hallwayX: 6, hallwayY: 18, roomX: 6, roomY: 19, wallDir: 'top' }],
+      tokenSlots: [{ x: 1, y: 23 }, { x: 2, y: 23 }, { x: 3, y: 23 }, { x: 4, y: 23 }, { x: 5, y: 23 }, { x: 1, y: 20 }],
+      weaponSlots: [{ x: 5, y: 20 }, { x: 5, y: 21 }, { x: 5, y: 22 }, { x: 1, y: 22 }, { x: 2, y: 24 }]
     },
     {
       id: 'R8', tileCode: 18, name: '춘천성심병원',
-      secretPassageTo: null,
-      labelPos: { x: 11.5, y: 21.2 },
+      secretPassageTo: null, labelPos: { x: 11.5, y: 21.2 },
       doors: [
         { hallwayX: 11, hallwayY: 17, roomX: 11, roomY: 18, wallDir: 'top' },
         { hallwayX: 12, hallwayY: 17, roomX: 12, roomY: 18, wallDir: 'top' },
         { hallwayX: 15, hallwayY: 20, roomX: 14, roomY: 20, wallDir: 'right' }
       ],
-      tokenSlots: [
-        { x: 10, y: 19 }, { x: 11, y: 19 }, { x: 12, y: 19 },
-        { x: 10, y: 23 }, { x: 11, y: 23 }, { x: 12, y: 23 }
-      ],
-      weaponSlots: [
-        { x: 9, y: 20 }, { x: 13, y: 19 }, { x: 9, y: 23 }, { x: 13, y: 23 }, { x: 14, y: 23 }
-      ]
+      tokenSlots: [{ x: 10, y: 19 }, { x: 11, y: 19 }, { x: 12, y: 19 }, { x: 10, y: 23 }, { x: 11, y: 23 }, { x: 12, y: 23 }],
+      weaponSlots: [{ x: 9, y: 20 }, { x: 13, y: 19 }, { x: 9, y: 23 }, { x: 13, y: 23 }, { x: 14, y: 23 }]
     },
     {
       id: 'R9', tileCode: 19, name: '기숙사',
       secretPassageTo: 'R1', secretLabel: '↖ 자연과학관 비밀통로',
-      labelPos: { x: 20.2, y: 22.9 },
-      secretBadgePos: { x: 20.2, y: 21.5 },
-      doors: [
-        { hallwayX: 17, hallwayY: 20, roomX: 17, roomY: 21, wallDir: 'top' }
-      ],
-      tokenSlots: [
-        { x: 18, y: 23 }, { x: 19, y: 23 }, { x: 20, y: 23 },
-        { x: 21, y: 23 }, { x: 22, y: 23 }, { x: 18, y: 22 }
-      ],
-      weaponSlots: [
-        { x: 18, y: 24 }, { x: 20, y: 24 }, { x: 22, y: 24 }, { x: 22, y: 22 }, { x: 19, y: 22 }
-      ]
+      labelPos: { x: 20.2, y: 22.9 }, secretBadgePos: { x: 20.2, y: 21.5 },
+      doors: [{ hallwayX: 17, hallwayY: 20, roomX: 17, roomY: 21, wallDir: 'top' }],
+      tokenSlots: [{ x: 18, y: 23 }, { x: 19, y: 23 }, { x: 20, y: 23 }, { x: 21, y: 23 }, { x: 22, y: 23 }, { x: 18, y: 22 }],
+      weaponSlots: [{ x: 18, y: 24 }, { x: 20, y: 24 }, { x: 22, y: 24 }, { x: 22, y: 22 }, { x: 19, y: 22 }]
     }
   ];
 
+  // 특수카드 (주사위 1번의 '?' 눈이 나오면 1장 획득)
+  const SPECIAL_CARDS = [
+    {
+      id: 'peek_disprove',
+      name: '같이 보기',
+      icon: '👀',
+      desc: '예약해 두면 다른 사람이 반박 카드를 보여줄 때 나도 몰래 같이 봅니다!',
+      timing: 'anytime'
+    },
+    {
+      id: 'teleport',
+      name: '원하는 방 이동',
+      icon: '🚀',
+      desc: '원하는 캠퍼스 건물 1곳으로 즉시 순간이동해 바로 추리할 수 있습니다.',
+      timing: 'my_turn_move'
+    },
+    {
+      id: 'extra_turn',
+      name: '한 턴 더!',
+      icon: '⚡',
+      desc: '이번 턴이 끝나도 차례가 넘어가지 않고 내 턴을 한 번 더 진행합니다.',
+      timing: 'my_turn'
+    },
+    {
+      id: 'move_boost',
+      name: '이동력 +3칸',
+      icon: '👟',
+      desc: '이동 단계에서 주사위 이동력에 +3칸을 추가합니다.',
+      timing: 'my_turn_moving'
+    },
+    {
+      id: 'spy_random',
+      name: '카드 1장 엿보기',
+      icon: '🕵️',
+      desc: '원하는 플레이어 1명의 카드 중 무작위 1장을 나만 비공개로 확인합니다.',
+      timing: 'my_turn'
+    }
+  ];
+
+  const SPECIAL_BY_ID = Object.fromEntries(SPECIAL_CARDS.map(c => [c.id, c]));
   const ROOM_BY_ID = Object.fromEntries(ROOMS.map(r => [r.id, r]));
   const ROOM_BY_CODE = Object.fromEntries(ROOMS.map(r => [r.tileCode, r]));
   const SUSPECT_BY_ID = Object.fromEntries(SUSPECTS.map(s => [s.id, s]));
@@ -236,7 +207,6 @@
   ];
   const CARD_BY_ID = Object.fromEntries(ALL_CARDS.map(c => [c.id, c]));
 
-  // Map "hx,hy" -> array of roomIds accessible from that hallway tile
   const DOOR_MAP = {};
   for (const r of ROOMS) {
     for (const d of r.doors) {
@@ -246,14 +216,8 @@
     }
   }
 
-  /**
-   * Compute all reachable hallway tiles & rooms using BFS.
-   * @param {{ roomId: string|null, x: number|null, y: number|null }} startPos
-   * @param {number} maxSteps
-   * @param {Set<string>} occupiedHallways Set of "x,y" strings occupied by other tokens
-   */
   function computeReachable(startPos, maxSteps, occupiedHallways) {
-    const visited = new Map(); // "x,y" -> minDist
+    const visited = new Map();
     const queue = [];
     const reachableRooms = new Set();
     const reachableTiles = [];
@@ -283,15 +247,11 @@
       const cur = queue.shift();
       const curKey = `${cur.x},${cur.y}`;
 
-      // Can enter an adjacent room from this doorway tile if we have >= 1 step left
       if (cur.dist < maxSteps && DOOR_MAP[curKey]) {
         for (const rid of DOOR_MAP[curKey]) {
-          if (rid !== startPos.roomId) {
-            reachableRooms.add(rid);
-          }
+          if (rid !== startPos.roomId) reachableRooms.add(rid);
         }
       }
-
       if (cur.dist >= maxSteps) continue;
 
       for (const [dx, dy] of dirs) {
@@ -309,26 +269,13 @@
       }
     }
 
-    return {
-      reachableTiles,
-      reachableRooms: Array.from(reachableRooms)
-    };
+    return { reachableTiles, reachableRooms: Array.from(reachableRooms) };
   }
 
   return {
-    WIDTH,
-    HEIGHT,
-    GRID,
-    SUSPECTS,
-    WEAPONS,
-    ROOMS,
-    ROOM_BY_ID,
-    ROOM_BY_CODE,
-    SUSPECT_BY_ID,
-    WEAPON_BY_ID,
-    ALL_CARDS,
-    CARD_BY_ID,
-    DOOR_MAP,
-    computeReachable
+    WIDTH, HEIGHT, GRID,
+    SUSPECTS, WEAPONS, ROOMS, SPECIAL_CARDS,
+    SPECIAL_BY_ID, ROOM_BY_ID, ROOM_BY_CODE, SUSPECT_BY_ID, WEAPON_BY_ID,
+    ALL_CARDS, CARD_BY_ID, DOOR_MAP, computeReachable
   };
 });
