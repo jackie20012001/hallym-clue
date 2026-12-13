@@ -84,7 +84,7 @@ function drawSpecialCard(room, player, source = 'dice') {
     room.specialDeck = createSpecialDeck(remAttacks);
   }
   const cardId = room.specialDeck.pop();
-  const reason = source === 'tile' ? '복도의 ❓ 특수 칸에 도착해' : '특수 주사위(?)로';
+  const reason = source === 'tile' ? '복도의 ❓ 특수 칸에 도착해' : source === 'summon' ? '추리로 방에 소환되어(턴당 1회 보너스)' : '특수 주사위(?)로';
 
   if (cardId === 'culprit_attack') {
     room.attackCount = Math.min(8, (room.attackCount || 0) + 1);
@@ -180,6 +180,8 @@ function buildPublicState(room) {
     reachableRooms: room.reachableRooms,
     hqExtraCount: (room.hqExtraCards || []).length,
     attackCount: room.attackCount || 0,
+    roundNumber: room.roundNumber || 1,
+    summonRewardGivenThisRound: !!room.summonRewardGivenThisRound,
     pendingSuggestion: room.pendingSuggestion
       ? {
           id: room.pendingSuggestion.id,
@@ -247,14 +249,29 @@ function advanceTurn(room) {
   const curPlayer = room.players[room.currentTurnIndex];
   let nextIdx = room.currentTurnIndex;
 
+  let isExtraTurn = false;
   if (curPlayer && !curPlayer.eliminated && curPlayer.extraTurn) {
     curPlayer.extraTurn = false;
+    isExtraTurn = true;
     addLog(room, `⚡ ${curPlayer.nickname}님이 [한 턴 더!] 특수카드로 차례를 한 번 더 진행합니다!`, 'special');
     emitPrivateData(room, curPlayer);
   } else {
     for (let i = 0; i < room.players.length; i++) {
       nextIdx = (nextIdx + 1) % room.players.length;
       if (!room.players[nextIdx].eliminated) break;
+    }
+  }
+
+  const nextCandidate = room.players[nextIdx];
+  if (!isExtraTurn && nextCandidate) {
+    if (!room.roundVisited) room.roundVisited = [];
+    if (room.roundVisited.includes(nextCandidate.id)) {
+      room.roundNumber = (room.roundNumber || 1) + 1;
+      room.roundVisited = [nextCandidate.id];
+      room.summonRewardGivenThisRound = false;
+      addLog(room, `🔄 ${room.roundNumber}턴이 시작되었습니다! (소환 특수카드 보너스 1회 초기화)`, 'info');
+    } else {
+      room.roundVisited.push(nextCandidate.id);
     }
   }
 
@@ -276,12 +293,20 @@ function handleSuggestion(room, player, suspectId, weaponId) {
   if (!pos || !pos.roomId || pos.roomId === 'HQ') return;
   const roomId = pos.roomId;
 
+  const prevSuspectPos = room.tokens[suspectId];
+  const wasAlreadyInRoom = !!(prevSuspectPos && prevSuspectPos.roomId === roomId);
+
   room.tokens[suspectId] = { x: null, y: null, roomId };
   room.weapons[weaponId] = roomId;
 
   const summonedPlayer = room.players.find(p => p.suspectId === suspectId);
   if (summonedPlayer && summonedPlayer.id !== player.id) {
     summonedPlayer.wasSummoned = true;
+    // 각 턴(전원 1바퀴)당 1회: 추리로 방에 소환된 플레이어에게 특수카드 1장 지급
+    if (!wasAlreadyInRoom && !summonedPlayer.eliminated && !room.summonRewardGivenThisRound) {
+      room.summonRewardGivenThisRound = true;
+      drawSpecialCard(room, summonedPlayer, 'summon');
+    }
   }
   player.wasSummoned = false;
 
@@ -574,7 +599,7 @@ io.on('connection', (socket) => {
     const room = {
       code, phase: 'LOBBY', hostId: player.id, options: { publicExtraCards: true },
       players: [player], tokens: createInitialTokens(), weapons: createInitialWeapons(),
-      specialDeck: createSpecialDeck(8), attackCount: 0, solution: null, hqExtraCards: [],
+      specialDeck: createSpecialDeck(8), attackCount: 0, roundNumber: 1, roundVisited: [], summonRewardGivenThisRound: false, solution: null, hqExtraCards: [],
       currentTurnIndex: 0, dice: null, reachableTiles: [], reachableRooms: [],
       pendingSuggestion: null, suggestionHistory: [], lastMove: null, winnerId: null, logs: []
     };
@@ -710,6 +735,9 @@ io.on('connection', (socket) => {
     }
 
     room.attackCount = 0;
+    room.roundNumber = 1;
+    room.roundVisited = [room.players[0].id];
+    room.summonRewardGivenThisRound = false;
     room.specialDeck = createSpecialDeck(8);
     room.tokens = createInitialTokens();
     room.weapons = createInitialWeapons();
@@ -959,7 +987,7 @@ io.on('connection', (socket) => {
     if (!ctx || ctx.room.hostId !== ctx.player.id) return;
     const { room } = ctx;
     room.phase = 'LOBBY';
-    room.attackCount = 0; room.solution = null; room.hqExtraCards = []; room.dice = null;
+    room.attackCount = 0; room.roundNumber = 1; room.roundVisited = []; room.summonRewardGivenThisRound = false; room.solution = null; room.hqExtraCards = []; room.dice = null;
     room.reachableTiles = []; room.reachableRooms = [];
     room.pendingSuggestion = null; room.suggestionHistory = []; room.lastMove = null; room.winnerId = null;
     room.tokens = createInitialTokens(); room.weapons = createInitialWeapons();
@@ -992,5 +1020,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🏛️ 한림대학교 클루(CLUE) v5 서버 실행됨 (Port ${PORT})`);
+  console.log(`🏛️ 한림대학교 클루(CLUE) v5.2 서버 실행됨 (Port ${PORT})`);
 });
