@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) v5.0 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.1 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -198,7 +198,7 @@
     }
     .cell-room { background: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .cell-room.room-reachable { background: #86efac !important; cursor: pointer; }
-    .cell-center { background: #cbd5e1; }
+    .cell-center { background: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .cell-center.room-reachable { background: #86efac !important; cursor: pointer; }
 
     .wall-top { border-top: 3px solid #111827 !important; }
@@ -238,8 +238,8 @@
       padding: 1px 5px; font-size: 9px; font-weight: 700; white-space: nowrap; z-index: 10;
     }
     .center-hq {
-      position: absolute; left: 300px; top: 300px; width: 150px; height: 210px;
-      border: 2px solid rgba(17,24,39,0.5); background: rgba(255,255,255,0.78); display: flex; flex-direction: column; overflow: hidden; z-index: 12;
+      position: absolute; left: 303px; top: 303px; width: 144px; height: 204px;
+      border: none; background: rgba(255,255,255,0.82); display: flex; flex-direction: column; overflow: hidden; z-index: 12;
     }
     .center-hq-top {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -270,12 +270,13 @@
     }
     .hq-door-marker {
       position: absolute; transform: translate(-50%, -50%);
+      width: 14px; height: 14px;
+      display: flex; align-items: center; justify-content: center;
       background: #f59e0b; color: #111827;
-      border: 2px solid #111827; border-radius: 6px;
-      font-size: 10px; font-weight: 900; line-height: 1;
-      padding: 3px 5px; z-index: 16;
-      box-shadow: 0 0 0 2px #ffffff, 0 2px 6px rgba(0,0,0,0.55);
-      white-space: nowrap;
+      border: 1.5px solid #111827; border-radius: 50%;
+      font-size: 8px; font-weight: 900; line-height: 1;
+      z-index: 16;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.45);
     }
     .attack-modal-danger {
       border: 3px solid #ef4444 !important;
@@ -400,6 +401,14 @@
     }
     .special-card-info { font-size: 12.5px; line-height: 1.35; }
     .special-card-title { font-weight: 800; font-size: 13.5px; color: #f5d0fe; margin-bottom: 2px; }
+    .special-count-chip {
+      display: inline-block; margin-left: 6px; padding: 1px 7px;
+      border-radius: 999px; font-size: 11px; font-weight: 900;
+      background: #475569; color: #f8fafc; vertical-align: middle;
+    }
+    .special-count-chip.multi {
+      background: #ec4899; color: #ffffff; box-shadow: 0 0 8px rgba(236, 72, 153, 0.55);
+    }
     .status-pill {
       display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px;
       border-radius: 999px; background: rgba(168, 85, 247, 0.25); color: #e9d5ff;
@@ -491,7 +500,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.0 · 범인의 습격(8장) · 대학본부 입구 강조 · ❓칸 8곳</p>
+      <p>v5.1 · 대학본부 벽·입구 개선 · 특수카드 중복 개수 표시</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -1197,8 +1206,8 @@
 
       // 4 clear entrance markers (N, S, W, E) on HQ edges
       const hqDoors = [
-        { x: 12.5 * 30, y: 10 * 30, label: '▼ 입구' },
-        { x: 13.5 * 30, y: 17 * 30, label: '▲ 입구' },
+        { x: 12.5 * 30, y: 10 * 30, label: '▼' },
+        { x: 13.5 * 30, y: 17 * 30, label: '▲' },
         { x: 10 * 30,   y: 13.5 * 30, label: '▶' },
         { x: 15 * 30,   y: 13.5 * 30, label: '◀' }
       ];
@@ -1445,25 +1454,41 @@
       if (state.extraTurn) pillHtml += `<span class="status-pill">⚡ 한 턴 더 적용됨</span>`;
       pills.innerHTML = pillHtml;
 
-      const buildItem = (inst) => {
-        const sc = DATA.SPECIAL_BY_ID[inst.cardId];
+      const grouped = [];
+      const byId = new Map();
+      for (const inst of state.specialCards) {
+        if (!byId.has(inst.cardId)) {
+          const entry = { cardId: inst.cardId, uids: [inst.uid] };
+          byId.set(inst.cardId, entry);
+          grouped.push(entry);
+        } else {
+          byId.get(inst.cardId).uids.push(inst.uid);
+        }
+      }
+
+      const buildItem = (grp) => {
+        const sc = DATA.SPECIAL_BY_ID[grp.cardId];
+        const cnt = grp.uids.length;
         return `
           <div class="special-card-item">
             <div class="special-card-info">
-              <div class="special-card-title">${sc.icon} ${sc.name}</div>
+              <div class="special-card-title">
+                ${sc.icon} ${sc.name}
+                <span class="special-count-chip ${cnt > 1 ? 'multi' : ''}">${cnt}장</span>
+              </div>
               <div style="color:var(--muted);">${sc.desc}</div>
             </div>
-            <button class="btn-purple" style="flex-shrink:0;" data-use-special="${inst.uid}" data-special-id="${inst.cardId}">사용</button>
+            <button class="btn-purple" style="flex-shrink:0;" data-use-special="${grp.uids[0]}" data-special-id="${grp.cardId}">사용</button>
           </div>
         `;
       };
 
       const fullWrap = $('mySpecialList');
-      if (state.specialCards.length === 0) {
+      if (grouped.length === 0) {
         fullWrap.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">보유한 특수카드가 없습니다. (주사위 1번에서 ❓가 나오면 획득!)</div>';
         $('quickSpecialBox').classList.add('hidden');
       } else {
-        const html = state.specialCards.map(buildItem).join('');
+        const html = grouped.map(buildItem).join('');
         fullWrap.innerHTML = html;
         $('quickSpecialList').innerHTML = html;
         $('quickSpecialBox').classList.remove('hidden');
