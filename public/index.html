@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) v3.2 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v4.0 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -187,13 +187,19 @@
     .cell { width: 30px; height: 30px; position: relative; }
     .cell-void { background: #15803d; }
     .cell-hall { background: #facc15; border: 1px solid #ca8a04; }
+    .cell-hall.question-tile {
+      background: #e9d5ff; border-color: #9333ea;
+      color: #581c87; font-size: 15px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
     .cell-hall.reachable {
       background: #38bdf8 !important; border-color: #0284c7 !important;
       cursor: pointer; animation: pulseBlue 1.2s infinite;
     }
     .cell-room { background: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
     .cell-room.room-reachable { background: #86efac !important; cursor: pointer; }
-    .cell-center { background: #1e293b; }
+    .cell-center { background: #cbd5e1; }
+    .cell-center.room-reachable { background: #86efac !important; cursor: pointer; }
 
     .wall-top { border-top: 3px solid #111827 !important; }
     .wall-bottom { border-bottom: 3px solid #111827 !important; }
@@ -233,7 +239,7 @@
     }
     .center-hq {
       position: absolute; left: 300px; top: 300px; width: 150px; height: 210px;
-      border: 3px solid #111827; background: #ffffff; display: flex; flex-direction: column; overflow: hidden; z-index: 12;
+      border: 2px solid rgba(17,24,39,0.5); background: rgba(255,255,255,0.78); display: flex; flex-direction: column; overflow: hidden; z-index: 12;
     }
     .center-hq-top {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -450,7 +456,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v3.2 · 이동 완료 후 추리 전환 · 뚜벅뚜벅 이동 · 노트 ★</p>
+      <p>v4.0 · 대학본부 4방향 입구 · 남는 카드 비치 · 복도 ❓칸 9개</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -514,7 +520,7 @@
       <h2>⚙️ 방장 설정</h2>
       <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; margin-bottom:12px;">
         <input id="chkPublicExtra" type="checkbox" checked />
-        남는 카드(4~6인)를 모두에게 중앙 공개하기
+        남는 카드(4~6인)를 대학본부에 비치하기 (입장 시 확인)
       </label>
       <button id="btnStartGame" class="btn-amber btn-full" style="font-size:16px; padding:13px;">🎬 게임 시작</button>
     </div>
@@ -573,6 +579,7 @@
           <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>이동 가능</span>
           <span class="legend-item"><span class="legend-swatch" style="background:#86efac;"></span>입장 가능한 방</span>
           <span class="legend-item"><span class="legend-swatch" style="background:#0284c7;border:1px solid #fff;"></span>나 ▼ 위치</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#e9d5ff;border:1px solid #9333ea;"></span>❓ 특수카드 칸</span>
         </div>
       </div>
 
@@ -594,7 +601,7 @@
           </div>
 
           <div id="publicExtraBox" class="action-box hidden" style="padding:9px 12px;">
-            <div style="font-size:12px; font-weight:800; color:var(--accent); margin-bottom:4px;">📢 중앙 공개 카드 (범인 아님)</div>
+            <div style="font-size:12px; font-weight:800; color:var(--accent); margin-bottom:4px;">🏛️ 대학본부 남는 카드</div>
             <div id="publicExtraList" style="font-size:13px;"></div>
           </div>
 
@@ -680,6 +687,15 @@
       <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">주사위에서 '?' 눈이 나와 특수카드를 얻었습니다!</p>
       <div id="specialDrawnBox" style="background:#0f172a; border:2px solid #ec4899; border-radius:14px; padding:16px; margin-bottom:16px;"></div>
       <button id="btnCloseSpecialDrawn" class="btn-purple btn-full">확인</button>
+    </div>
+  </div>
+
+  <div id="modalHqCards" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: var(--amber); text-align:center;">
+      <h3>🏛️ 대학본부 비치 카드 확인</h3>
+      <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">아래 카드들은 대학본부에 남아있는 카드입니다. (범인 아님!)</p>
+      <div id="hqCardsModalList" style="background:#0f172a; border:2px solid var(--amber); border-radius:14px; padding:14px; margin-bottom:16px; display:flex; flex-direction:column; gap:8px;"></div>
+      <button id="btnCloseHqCards" class="btn-amber btn-full">확인 (내 카드 탭에서도 다시 볼 수 있음)</button>
     </div>
   </div>
 
@@ -883,6 +899,7 @@
       hand: [],
       reveals: [],
       specialCards: [],
+      hqExtraCards: [],
       peekActive: false,
       extraTurn: false,
       pendingSpecialUid: null,
@@ -934,7 +951,7 @@
       fill($('selAccuseSuspect'), DATA.SUSPECTS);
       fill($('selAccuseWeapon'), DATA.WEAPONS);
       fill($('selAccuseRoom'), DATA.ROOMS);
-      fill($('selTeleportRoom'), DATA.ROOMS);
+      fill($('selTeleportRoom'), DATA.BOARD_ROOMS);
     }
 
     const BOARD_W = 748, BOARD_H = 778;
@@ -958,7 +975,7 @@
       const gridEl = $('gridLayer');
       gridEl.innerHTML = '';
       const openDoors = new Set();
-      for (const r of DATA.ROOMS) {
+      for (const r of DATA.BOARD_ROOMS) {
         for (const d of r.doors) openDoors.add(`${d.roomX},${d.roomY}|${d.wallDir}`);
       }
       for (let y = 0; y < DATA.HEIGHT; y++) {
@@ -970,10 +987,14 @@
           if (v === 0) div.classList.add('cell-void');
           else if (v === 1) {
             div.classList.add('cell-hall');
+            if (DATA.isQuestionTile(x, y)) {
+              div.classList.add('question-tile');
+              div.textContent = '?';
+              div.title = '특수카드 칸 (도착 시 특수카드 1장 획득)';
+            }
             div.addEventListener('click', () => onHallClick(x, y));
-          } else if (v === 2) div.classList.add('cell-center');
-          else if (v >= 11 && v <= 19) {
-            div.classList.add('cell-room');
+          } else if (v === 2 || (v >= 11 && v <= 19)) {
+            div.classList.add(v === 2 ? 'cell-center' : 'cell-room');
             const room = DATA.ROOM_BY_CODE[v];
             const checkWall = (nx, ny, dir) => {
               const out = nx < 0 || nx >= DATA.WIDTH || ny < 0 || ny >= DATA.HEIGHT || DATA.GRID[ny][nx] !== v;
@@ -1079,7 +1100,7 @@
           const v = DATA.GRID[y][x];
           const el = cellElements[y][x];
           if (v === 1) el.classList.toggle('reachable', tileSet.has(`${x},${y}`));
-          else if (v >= 11 && v <= 19) el.classList.toggle('room-reachable', roomSet.has(DATA.ROOM_BY_CODE[v].id));
+          else if (v === 2 || (v >= 11 && v <= 19)) el.classList.toggle('room-reachable', roomSet.has(DATA.ROOM_BY_CODE[v].id));
         }
       }
 
@@ -1105,6 +1126,14 @@
         <div class="center-hq-bottom"><div></div><div class="hq-stairs">비밀봉투</div><div></div></div>
       `;
       ov.appendChild(hq);
+      if (roomSet.has('HQ')) {
+        const hqBadge = document.createElement('div');
+        hqBadge.className = 'room-enter-badge';
+        hqBadge.textContent = '🚪 대학본부 입장';
+        hqBadge.style.left = `${12.5 * 30}px`;
+        hqBadge.style.top = `${13.5 * 30}px`;
+        ov.appendChild(hqBadge);
+      }
 
       for (const r of DATA.ROOMS) {
         const plaque = document.createElement('div');
@@ -1491,19 +1520,25 @@
         }
 
         if (['TURN_START', 'MOVING', 'SUGGESTION', 'TURN_END'].includes(room.phase)) {
+          const inHQ = myPos && myPos.roomId === 'HQ';
           const btnAcc = document.createElement('button');
-          btnAcc.className = 'btn-red btn-full';
+          btnAcc.className = inHQ ? 'btn-red btn-full' : 'btn-ghost btn-full';
           btnAcc.style.marginTop = '4px';
-          btnAcc.textContent = '⚖️ 최종 고발하기';
+          btnAcc.disabled = !inHQ;
+          btnAcc.textContent = inHQ ? '⚖️ 최종 고발하기 (대학본부)' : '⚖️ 최종 고발 (대학본부 입장 필요)';
           btnAcc.onclick = () => $('modalAccuse').classList.remove('hidden');
           stack.appendChild(btnAcc);
         }
       }
       box.appendChild(stack);
 
-      if (room.publicExtraCards && room.publicExtraCards.length > 0) {
+      if (room.hqExtraCount > 0) {
         $('publicExtraBox').classList.remove('hidden');
-        $('publicExtraList').textContent = room.publicExtraCards.map(id => DATA.CARD_BY_ID[id].name).join(' · ');
+        if (state.hqExtraCards && state.hqExtraCards.length > 0) {
+          $('publicExtraList').innerHTML = `<span style="color:#4ade80;font-weight:700;">확인 완료:</span> ${state.hqExtraCards.map(id => DATA.CARD_BY_ID[id].name).join(' · ')}`;
+        } else {
+          $('publicExtraList').innerHTML = `<span style="color:var(--muted);">대학본부에 ${room.hqExtraCount}장 비치됨 (입장하면 확인 가능)</span>`;
+        }
       } else {
         $('publicExtraBox').classList.add('hidden');
       }
@@ -1674,10 +1709,21 @@
       saveSession(); loadNotebook();
     });
     socket.on('room:state', (roomState) => { state.room = roomState; syncScreen(); });
-    socket.on('private:sync', ({ hand, reveals, specialCards, peekActive, extraTurn }) => {
+    socket.on('private:sync', ({ hand, reveals, specialCards, peekActive, extraTurn, hqExtraCards }) => {
       state.hand = hand || []; state.reveals = reveals || [];
       state.specialCards = specialCards || []; state.peekActive = !!peekActive; state.extraTurn = !!extraTurn;
+      state.hqExtraCards = hqExtraCards || [];
       renderSpecialCardsUI(); renderMyCards();
+      if (state.room && state.room.phase !== 'LOBBY') renderGameUI();
+    });
+    socket.on('private:hqCards', ({ cards }) => {
+      state.hqExtraCards = cards || [];
+      SoundEngine.sfxSpecial();
+      $('hqCardsModalList').innerHTML = state.hqExtraCards.map(cid => {
+        const c = DATA.CARD_BY_ID[cid];
+        return `<div style="font-size:17px;font-weight:900;color:#fef08a;">${c.icon ? c.icon + ' ' : '👤 '}${c.name}</div>`;
+      }).join('');
+      $('modalHqCards').classList.remove('hidden');
     });
     socket.on('private:specialDrawn', (sc) => {
       SoundEngine.sfxSpecial();
@@ -1777,6 +1823,7 @@
     };
     $('btnCloseReveal').onclick = () => $('modalReveal').classList.add('hidden');
     $('btnCloseSpecialDrawn').onclick = () => $('modalSpecialDrawn').classList.add('hidden');
+    $('btnCloseHqCards').onclick = () => $('modalHqCards').classList.add('hidden');
     $('btnCancelTeleport').onclick = () => $('modalTeleport').classList.add('hidden');
     $('btnSubmitTeleport').onclick = () => {
       $('modalTeleport').classList.add('hidden');
@@ -1805,11 +1852,11 @@
     $('btnAutoMark').onclick = () => {
       if (!state.room) return;
       for (const cid of state.hand) state.notebook[`${cid}|${state.playerId}`] = 'O';
-      for (const cid of (state.room.publicExtraCards || [])) {
+      for (const cid of (state.hqExtraCards || [])) {
         for (const p of state.room.players) state.notebook[`${cid}|${p.id}`] = 'X';
       }
       saveNotebook(); renderNotebook();
-      showToast('내 카드(O)와 중앙 공개 카드(X)를 노트에 표시했습니다!', '#16a34a');
+      showToast('내 카드(O)와 확인한 대학본부 카드(X)를 노트에 표시했습니다!', '#16a34a');
     };
 
     populateSelects();
