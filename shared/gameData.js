@@ -40,7 +40,7 @@
     fill(9, 18, 14, 24, 18);
     fill(17, 21, 23, 24, 19);
 
-    fill(10, 10, 14, 16, 2);
+    fill(10, 10, 14, 16, 2); // 대학본부 (HQ)
     return g;
   }
 
@@ -155,17 +155,57 @@
     }
   ];
 
+  // 중앙 대학본부 (동·서·남·북 4방향 입구, 최종 고발 & 남는 카드 확인 공간)
+  const HQ_ROOM = {
+    id: 'HQ',
+    tileCode: 2,
+    name: '대학본부',
+    isHQ: true,
+    secretPassageTo: null,
+    labelPos: { x: 12.5, y: 13.5 },
+    doors: [
+      { hallwayX: 12, hallwayY: 9,  roomX: 12, roomY: 10, wallDir: 'top' },    // 북
+      { hallwayX: 13, hallwayY: 17, roomX: 13, roomY: 16, wallDir: 'bottom' }, // 남
+      { hallwayX: 9,  hallwayY: 13, roomX: 10, roomY: 13, wallDir: 'left' },   // 서
+      { hallwayX: 15, hallwayY: 13, roomX: 14, roomY: 13, wallDir: 'right' }   // 동
+    ],
+    tokenSlots: [
+      { x: 11, y: 11 }, { x: 12, y: 11 }, { x: 13, y: 11 },
+      { x: 11, y: 15 }, { x: 12, y: 15 }, { x: 13, y: 15 }
+    ],
+    weaponSlots: []
+  };
+
+  const BOARD_ROOMS = [...ROOMS, HQ_ROOM];
+
+  // 복도 곳곳에 일정한 간격으로 배치된 '?' 특수 칸 9개
+  const QUESTION_TILES = [
+    { x: 6,  y: 3  },
+    { x: 17, y: 3  },
+    { x: 2,  y: 8  },
+    { x: 11, y: 8  },
+    { x: 20, y: 7  },
+    { x: 8,  y: 15 },
+    { x: 16, y: 12 },
+    { x: 8,  y: 21 },
+    { x: 16, y: 22 }
+  ];
+  const QUESTION_TILE_SET = new Set(QUESTION_TILES.map(t => `${t.x},${t.y}`));
+  function isQuestionTile(x, y) {
+    return QUESTION_TILE_SET.has(`${x},${y}`);
+  }
+
   const SPECIAL_CARDS = [
     { id: 'peek_disprove', name: '같이 보기', icon: '👀', desc: '예약해 두면 다른 사람이 반박 카드를 보여줄 때 나도 몰래 같이 봅니다!', timing: 'anytime' },
-    { id: 'teleport', name: '원하는 방 이동', icon: '🚀', desc: '원하는 캠퍼스 건물 1곳으로 즉시 순간이동해 바로 추리할 수 있습니다.', timing: 'my_turn_move' },
+    { id: 'teleport', name: '원하는 방 이동', icon: '🚀', desc: '원하는 건물(대학본부 포함) 1곳으로 즉시 순간이동합니다.', timing: 'my_turn_move' },
     { id: 'extra_turn', name: '한 턴 더!', icon: '⚡', desc: '이번 턴이 끝나도 차례가 넘어가지 않고 내 턴을 한 번 더 진행합니다.', timing: 'my_turn' },
     { id: 'move_boost', name: '이동력 +3칸', icon: '👟', desc: '이동 단계에서 주사위 이동력에 +3칸을 추가합니다.', timing: 'my_turn_moving' },
     { id: 'spy_random', name: '카드 1장 엿보기', icon: '🕵️', desc: '원하는 플레이어 1명의 카드 중 무작위 1장을 나만 비공개로 확인합니다.', timing: 'my_turn' }
   ];
 
   const SPECIAL_BY_ID = Object.fromEntries(SPECIAL_CARDS.map(c => [c.id, c]));
-  const ROOM_BY_ID = Object.fromEntries(ROOMS.map(r => [r.id, r]));
-  const ROOM_BY_CODE = Object.fromEntries(ROOMS.map(r => [r.tileCode, r]));
+  const ROOM_BY_ID = Object.fromEntries(BOARD_ROOMS.map(r => [r.id, r]));
+  const ROOM_BY_CODE = Object.fromEntries(BOARD_ROOMS.map(r => [r.tileCode, r]));
   const SUSPECT_BY_ID = Object.fromEntries(SUSPECTS.map(s => [s.id, s]));
   const WEAPON_BY_ID = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -177,7 +217,7 @@
   const CARD_BY_ID = Object.fromEntries(ALL_CARDS.map(c => [c.id, c]));
 
   const DOOR_MAP = {};
-  for (const r of ROOMS) {
+  for (const r of BOARD_ROOMS) {
     for (const d of r.doors) {
       const key = `${d.hallwayX},${d.hallwayY}`;
       if (!DOOR_MAP[key]) DOOR_MAP[key] = [];
@@ -241,10 +281,6 @@
     return { reachableTiles, reachableRooms: Array.from(reachableRooms) };
   }
 
-  /**
-   * Compute step-by-step shortest hallway path for walking animation.
-   * Returns array of { x, y } grid coordinates.
-   */
   function computePath(startPos, target, occupiedHallways) {
     const parent = new Map();
     const visited = new Set();
@@ -320,12 +356,10 @@
       k = parent.get(k);
     }
 
-    // If starting from hallway, remove the start tile itself so animation steps forward
     if (!startPos.roomId && path.length > 0 && path[0].x === startPos.x && path[0].y === startPos.y) {
       path.shift();
     }
 
-    // If entering a room, append the room doorway tile as final step
     if (target.targetType === 'room' && targetRoomObj) {
       const last = path[path.length - 1];
       const matchedDoor = targetRoomObj.doors.find(d => last && d.hallwayX === last.x && d.hallwayY === last.y) || targetRoomObj.doors[0];
@@ -339,7 +373,8 @@
 
   return {
     WIDTH, HEIGHT, GRID,
-    SUSPECTS, WEAPONS, ROOMS, SPECIAL_CARDS,
+    SUSPECTS, WEAPONS, ROOMS, HQ_ROOM, BOARD_ROOMS,
+    QUESTION_TILES, isQuestionTile, SPECIAL_CARDS,
     SPECIAL_BY_ID, ROOM_BY_ID, ROOM_BY_CODE, SUSPECT_BY_ID, WEAPON_BY_ID,
     ALL_CARDS, CARD_BY_ID, DOOR_MAP, computeReachable, computePath
   };
