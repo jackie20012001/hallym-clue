@@ -155,43 +155,12 @@
     }
   ];
 
-  // 특수카드 (주사위 1번의 '?' 눈이 나오면 1장 획득)
   const SPECIAL_CARDS = [
-    {
-      id: 'peek_disprove',
-      name: '같이 보기',
-      icon: '👀',
-      desc: '예약해 두면 다른 사람이 반박 카드를 보여줄 때 나도 몰래 같이 봅니다!',
-      timing: 'anytime'
-    },
-    {
-      id: 'teleport',
-      name: '원하는 방 이동',
-      icon: '🚀',
-      desc: '원하는 캠퍼스 건물 1곳으로 즉시 순간이동해 바로 추리할 수 있습니다.',
-      timing: 'my_turn_move'
-    },
-    {
-      id: 'extra_turn',
-      name: '한 턴 더!',
-      icon: '⚡',
-      desc: '이번 턴이 끝나도 차례가 넘어가지 않고 내 턴을 한 번 더 진행합니다.',
-      timing: 'my_turn'
-    },
-    {
-      id: 'move_boost',
-      name: '이동력 +3칸',
-      icon: '👟',
-      desc: '이동 단계에서 주사위 이동력에 +3칸을 추가합니다.',
-      timing: 'my_turn_moving'
-    },
-    {
-      id: 'spy_random',
-      name: '카드 1장 엿보기',
-      icon: '🕵️',
-      desc: '원하는 플레이어 1명의 카드 중 무작위 1장을 나만 비공개로 확인합니다.',
-      timing: 'my_turn'
-    }
+    { id: 'peek_disprove', name: '같이 보기', icon: '👀', desc: '예약해 두면 다른 사람이 반박 카드를 보여줄 때 나도 몰래 같이 봅니다!', timing: 'anytime' },
+    { id: 'teleport', name: '원하는 방 이동', icon: '🚀', desc: '원하는 캠퍼스 건물 1곳으로 즉시 순간이동해 바로 추리할 수 있습니다.', timing: 'my_turn_move' },
+    { id: 'extra_turn', name: '한 턴 더!', icon: '⚡', desc: '이번 턴이 끝나도 차례가 넘어가지 않고 내 턴을 한 번 더 진행합니다.', timing: 'my_turn' },
+    { id: 'move_boost', name: '이동력 +3칸', icon: '👟', desc: '이동 단계에서 주사위 이동력에 +3칸을 추가합니다.', timing: 'my_turn_moving' },
+    { id: 'spy_random', name: '카드 1장 엿보기', icon: '🕵️', desc: '원하는 플레이어 1명의 카드 중 무작위 1장을 나만 비공개로 확인합니다.', timing: 'my_turn' }
   ];
 
   const SPECIAL_BY_ID = Object.fromEntries(SPECIAL_CARDS.map(c => [c.id, c]));
@@ -272,10 +241,106 @@
     return { reachableTiles, reachableRooms: Array.from(reachableRooms) };
   }
 
+  /**
+   * Compute step-by-step shortest hallway path for walking animation.
+   * Returns array of { x, y } grid coordinates.
+   */
+  function computePath(startPos, target, occupiedHallways) {
+    const parent = new Map();
+    const visited = new Set();
+    const queue = [];
+
+    if (startPos.roomId) {
+      const room = ROOM_BY_ID[startPos.roomId];
+      if (room) {
+        for (const d of room.doors) {
+          const key = `${d.hallwayX},${d.hallwayY}`;
+          if (!occupiedHallways.has(key) && !visited.has(key)) {
+            visited.add(key);
+            parent.set(key, null);
+            queue.push({ x: d.hallwayX, y: d.hallwayY });
+          }
+        }
+      }
+    } else if (startPos.x != null && startPos.y != null) {
+      const startKey = `${startPos.x},${startPos.y}`;
+      visited.add(startKey);
+      parent.set(startKey, null);
+      queue.push({ x: startPos.x, y: startPos.y });
+    }
+
+    const targetDoorKeys = new Set();
+    let targetRoomObj = null;
+    if (target.targetType === 'room') {
+      targetRoomObj = ROOM_BY_ID[target.roomId];
+      if (targetRoomObj) {
+        for (const d of targetRoomObj.doors) {
+          targetDoorKeys.add(`${d.hallwayX},${d.hallwayY}`);
+        }
+      }
+    }
+
+    let foundKey = null;
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      const curKey = `${cur.x},${cur.y}`;
+
+      if (target.targetType === 'tile' && cur.x === target.x && cur.y === target.y) {
+        foundKey = curKey;
+        break;
+      }
+      if (target.targetType === 'room' && targetDoorKeys.has(curKey)) {
+        foundKey = curKey;
+        break;
+      }
+
+      for (const [dx, dy] of dirs) {
+        const nx = cur.x + dx;
+        const ny = cur.y + dy;
+        if (nx < 0 || nx >= WIDTH || ny < 0 || ny >= HEIGHT) continue;
+        if (GRID[ny][nx] !== 1) continue;
+        const nKey = `${nx},${ny}`;
+        if (occupiedHallways.has(nKey)) continue;
+        if (visited.has(nKey)) continue;
+        visited.add(nKey);
+        parent.set(nKey, curKey);
+        queue.push({ x: nx, y: ny });
+      }
+    }
+
+    if (!foundKey) return [];
+
+    const path = [];
+    let k = foundKey;
+    while (k) {
+      const [px, py] = k.split(',').map(Number);
+      path.unshift({ x: px, y: py });
+      k = parent.get(k);
+    }
+
+    // If starting from hallway, remove the start tile itself so animation steps forward
+    if (!startPos.roomId && path.length > 0 && path[0].x === startPos.x && path[0].y === startPos.y) {
+      path.shift();
+    }
+
+    // If entering a room, append the room doorway tile as final step
+    if (target.targetType === 'room' && targetRoomObj) {
+      const last = path[path.length - 1];
+      const matchedDoor = targetRoomObj.doors.find(d => last && d.hallwayX === last.x && d.hallwayY === last.y) || targetRoomObj.doors[0];
+      if (matchedDoor) {
+        path.push({ x: matchedDoor.roomX, y: matchedDoor.roomY });
+      }
+    }
+
+    return path;
+  }
+
   return {
     WIDTH, HEIGHT, GRID,
     SUSPECTS, WEAPONS, ROOMS, SPECIAL_CARDS,
     SPECIAL_BY_ID, ROOM_BY_ID, ROOM_BY_CODE, SUSPECT_BY_ID, WEAPON_BY_ID,
-    ALL_CARDS, CARD_BY_ID, DOOR_MAP, computeReachable
+    ALL_CARDS, CARD_BY_ID, DOOR_MAP, computeReachable, computePath
   };
 });
