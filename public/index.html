@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) v5.1 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.2 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -500,7 +500,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.1 · 대학본부 벽·입구 개선 · 특수카드 중복 개수 표시</p>
+      <p>v5.2 · 소환 시 특수카드 지급(턴당 1회) · 범인의 습격</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -728,7 +728,7 @@
   <div id="modalSpecialDrawn" class="modal-backdrop hidden">
     <div class="modal-box" style="border-color: #ec4899; text-align:center;">
       <h3>❓ 특수카드 획득!</h3>
-      <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">주사위에서 '?' 눈이 나와 특수카드를 얻었습니다!</p>
+      <p id="specialDrawnDesc" style="font-size:13px; color:var(--muted); margin:0 0 12px;">특수카드를 얻었습니다!</p>
       <div id="specialDrawnBox" style="background:#0f172a; border:2px solid #ec4899; border-radius:14px; padding:16px; margin-bottom:16px;"></div>
       <button id="btnCloseSpecialDrawn" class="btn-purple btn-full">확인</button>
     </div>
@@ -1531,7 +1531,7 @@
       $('turnDot').style.color = curS.textColor;
       $('turnDot').textContent = curS.short;
       $('turnTitle').textContent = curP ? `${curP.nickname} (${curS.name})의 차례` : '-';
-      $('turnSub').textContent = isWalking ? '이동 중...' : `현재 위치: ${locText}`;
+      $('turnSub').textContent = isWalking ? '이동 중...' : `${room.roundNumber || 1}턴 · 위치: ${locText} · 소환보너스 ${room.summonRewardGivenThisRound ? '사용됨' : '가능'}`;
       $('turnPhaseBadge').textContent = isWalking ? '👣 이동 중' : (PHASE_LABEL[room.phase] || room.phase);
 
       const box = $('actionBox');
@@ -1838,7 +1838,7 @@
       SoundEngine.sfxAttack(count);
       const box = $('attackModalBox');
       box.classList.toggle('attack-modal-danger', isWarning7 || isEliminated8);
-      const reason = source === 'tile' ? '복도 ❓ 칸에서' : '주사위 ❓ 눈으로';
+      const reason = source === 'tile' ? '복도 ❓ 칸에서' : source === 'summon' ? '추리 소환 보너스로' : '주사위 ❓ 눈으로';
 
       if (isEliminated8) {
         $('attackModalIcon').textContent = '💀🔪';
@@ -1864,6 +1864,12 @@
 
     socket.on('private:specialDrawn', (sc) => {
       SoundEngine.sfxSpecial();
+      const srcMsg = sc.source === 'tile'
+        ? "복도의 '?' 특수 칸에 도착해 특수카드를 얻었습니다!"
+        : sc.source === 'summon'
+          ? "추리로 방에 소환되어(턴당 1회 보너스) 특수카드를 얻었습니다!"
+          : "주사위에서 '?' 눈이 나와 특수카드를 얻었습니다!";
+      $('specialDrawnDesc').textContent = srcMsg;
       $('specialDrawnBox').innerHTML = `
         <div style="font-size:32px; margin-bottom:6px;">${sc.icon}</div>
         <div style="font-size:18px; font-weight:900; color:#f5d0fe; margin-bottom:6px;">${sc.name}</div>
