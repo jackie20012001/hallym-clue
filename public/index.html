@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>한림대학교 클루(CLUE) - 실시간 멀티플레이</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      min-height: 100vh;
+    }
+    button {
+      font-family: inherit; cursor: pointer; border: none; border-radius: 10px;
+      font-weight: 700; transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input, select {
+      font-family: inherit; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 15px;
+    }
+    .hidden { display: none !important; }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: #ef4444; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 14px; font-weight: 700; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      transition: opacity 0.2s;
+    }
+
+    /* ---------------- Home / Lobby ---------------- */
+    .center-wrap {
+      max-width: 520px; margin: 0 auto; padding: 24px 16px 40px;
+    }
+    .brand-header {
+      text-align: center; margin-bottom: 24px;
+    }
+    .brand-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 52px; height: 52px; border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827;
+      font-size: 26px; font-weight: 900; margin-bottom: 10px;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+    .brand-header h1 { margin: 0; font-size: 24px; letter-spacing: -0.5px; }
+    .brand-header p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .form-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .form-row input { flex: 1; min-width: 0; }
+    .btn-primary { background: #2563eb; color: #fff; padding: 11px 16px; font-size: 14px; }
+    .btn-amber { background: #f59e0b; color: #111827; padding: 11px 16px; font-size: 14px; }
+    .btn-green { background: #16a34a; color: #fff; padding: 11px 16px; font-size: 14px; }
+    .btn-red { background: #dc2626; color: #fff; padding: 11px 16px; font-size: 14px; }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 9px 12px; font-size: 13px; }
+    .btn-full { width: 100%; }
+
+    .room-code-box {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0f172a; border: 1px dashed var(--accent); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 14px;
+    }
+    .room-code-text { font-size: 26px; font-weight: 900; letter-spacing: 4px; color: var(--accent); }
+
+    .char-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .char-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 6px; border-radius: 12px; background: var(--panel-2);
+      border: 2px solid transparent; color: var(--text); font-size: 13px;
+    }
+    .char-btn.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .char-btn.taken { opacity: 0.4; }
+    .char-dot {
+      width: 28px; height: 28px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+      border: 2px solid rgba(255,255,255,0.6);
+    }
+
+    .player-list { display: flex; flex-direction: column; gap: 8px; }
+    .player-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--panel-2); border-radius: 10px; padding: 9px 12px; font-size: 14px;
+    }
+    .player-left { display: flex; align-items: center; gap: 10px; }
+    .tag {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700;
+      background: #334155; color: #e2e8f0;
+    }
+    .tag-host { background: #f59e0b; color: #111827; }
+
+    /* ---------------- Game Layout ---------------- */
+    .game-topbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 8px 12px; position: sticky; top: 0; z-index: 40;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; }
+    .topbar-code {
+      background: #0f172a; border: 1px solid var(--border); color: var(--accent);
+      padding: 4px 10px; border-radius: 8px; font-weight: 900; font-size: 13px; letter-spacing: 1px;
+    }
+    .topbar-controls { display: flex; align-items: center; gap: 6px; }
+    .zoom-btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 9px; border-radius: 8px; font-size: 12px;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 12px;
+      padding: 12px;
+      max-width: 1280px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+        padding: 8px;
+        gap: 10px;
+      }
+    }
+
+    /* Turn Banner */
+    .turn-banner {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 14px; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .turn-banner.my-turn {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.4);
+    }
+    .turn-who { display: flex; align-items: center; gap: 10px; }
+    .turn-phase-badge {
+      font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px;
+      background: #1e293b; color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    /* ---------------- Classic 24x25 Fixed-Grid Board ---------------- */
+    .board-viewport {
+      width: 100%;
+      overflow: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      justify-content: center;
+      -webkit-overflow-scrolling: touch;
+    }
+    .board-scale-box {
+      position: relative;
+      flex-shrink: 0;
+    }
+    #boardCanvas {
+      position: relative;
+      width: 748px;
+      height: 778px;
+      padding: 14px;
+      background: #15803d; /* Classic green grass border */
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 4px #14532d, 0 12px 30px rgba(0,0,0,0.45);
+      transform-origin: top left;
+      user-select: none;
+    }
+    #gridLayer {
+      display: grid;
+      grid-template-columns: repeat(24, 30px);
+      grid-template-rows: repeat(25, 30px);
+      width: 720px;
+      height: 750px;
+      position: relative;
+    }
+    .cell {
+      width: 30px; height: 30px;
+      position: relative;
+    }
+    .cell-void { background: #15803d; }
+    .cell-hall {
+      background: #facc15;
+      border: 1px solid #ca8a04;
+    }
+    .cell-hall.reachable {
+      background: #38bdf8 !important;
+      border-color: #0284c7 !important;
+      cursor: pointer;
+      animation: pulseBlue 1.2s infinite;
+    }
+    .cell-hall.reachable:hover { background: #7dd3fc !important; }
+    .cell-room {
+      background: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .cell-room.room-reachable {
+      background: #86efac !important;
+      cursor: pointer;
+    }
+    .cell-center {
+      background: #1e293b;
+    }
+
+    /* Thick classic walls around rooms */
+    .wall-top { border-top: 3px solid #111827 !important; }
+    .wall-bottom { border-bottom: 3px solid #111827 !important; }
+    .wall-left { border-left: 3px solid #111827 !important; }
+    .wall-right { border-right: 3px solid #111827 !important; }
+
+    /* Open doorway threshold indicator */
+    .door-top { border-top: 3px dashed #d97706 !important; }
+    .door-bottom { border-bottom: 3px dashed #d97706 !important; }
+    .door-left { border-left: 3px dashed #d97706 !important; }
+    .door-right { border-right: 3px dashed #d97706 !important; }
+
+    @keyframes pulseBlue {
+      0%, 100% { box-shadow: inset 0 0 0 2px #0284c7; }
+      50% { box-shadow: inset 0 0 0 4px #e0f2fe; }
+    }
+
+    /* Overlay Layer (Absolute positioned, never stretches grid!) */
+    #overlayLayer {
+      position: absolute;
+      top: 14px; left: 14px;
+      width: 720px; height: 750px;
+      pointer-events: none;
+    }
+    .room-plaque {
+      position: absolute; transform: translate(-50%, -50%);
+      background: #ffffff; color: #111827;
+      border: 2px solid #111827; border-radius: 4px;
+      padding: 2px 7px; font-size: 12px; font-weight: 900;
+      white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      z-index: 10;
+    }
+    .room-enter-badge {
+      position: absolute; transform: translate(-50%, -50%);
+      background: #16a34a; color: #ffffff;
+      border: 2px solid #ffffff; border-radius: 999px;
+      padding: 2px 9px; font-size: 11px; font-weight: 900;
+      white-space: nowrap; z-index: 15;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.6);
+    }
+    .secret-plaque {
+      position: absolute; transform: translate(-50%, -50%);
+      background: #1e293b; color: #f8fafc;
+      border: 1px solid #475569; border-radius: 4px;
+      padding: 1px 5px; font-size: 9px; font-weight: 700;
+      white-space: nowrap; z-index: 10;
+    }
+    .center-hq {
+      position: absolute;
+      left: 300px; top: 300px; width: 150px; height: 210px;
+      border: 3px solid #111827; background: #ffffff;
+      display: flex; flex-direction: column; overflow: hidden; z-index: 12;
+    }
+    .center-hq-top {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; color: #111827;
+      border-bottom: 3px solid #111827; padding: 6px;
+    }
+    .center-hq-bottom {
+      height: 98px; display: grid; grid-template-columns: 32px 1fr 32px;
+      background: #14532d;
+    }
+    .hq-stairs {
+      background: repeating-linear-gradient(
+        to bottom,
+        #cbd5e1 0px, #cbd5e1 7px, #64748b 7px, #64748b 9px
+      );
+      border-left: 2px solid #111827; border-right: 2px solid #111827;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; color: #0f172a;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+    }
+
+    .token-piece {
+      position: absolute; width: 24px; height: 24px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%; border: 2px solid #111827;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900; z-index: 25;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      transition: left 0.25s ease, top 0.25s ease;
+    }
+    .token-piece.active-turn {
+      box-shadow: 0 0 0 3px #f59e0b, 0 0 12px #f59e0b;
+      z-index: 30;
+    }
+    .weapon-piece {
+      position: absolute; width: 22px; height: 22px;
+      transform: translate(-50%, -50%);
+      background: rgba(255,255,255,0.92); border: 1.5px solid #334155;
+      border-radius: 6px; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; z-index: 20;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      transition: left 0.25s ease, top 0.25s ease;
+    }
+    .start-marker {
+      position: absolute; transform: translate(-50%, -50%);
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 1.5px solid #111827; opacity: 0.7; z-index: 5;
+    }
+
+    /* Legend */
+    .board-legend {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;
+      font-size: 12px; color: var(--muted); padding: 0 4px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    /* ---------------- Side / Bottom Panel ---------------- */
+    .side-panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .tab-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: #0f172a; border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 12px 6px; border-radius: 0; background: transparent;
+      color: var(--muted); font-size: 13px; border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--accent); border-bottom-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .tab-content { padding: 14px; }
+
+    .action-box {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .dice-display {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-bottom: 10px; font-size: 20px; font-weight: 900;
+    }
+    .die-cube {
+      width: 38px; height: 38px; border-radius: 8px;
+      background: #f8fafc; color: #0f172a;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+    }
+    .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-row > button { flex: 1; }
+
+    /* Logs */
+    .log-list {
+      max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+      padding-right: 4px;
+    }
+    .log-item {
+      font-size: 12.5px; line-height: 1.4; padding: 6px 8px; border-radius: 8px;
+      background: rgba(15, 23, 42, 0.7); border-left: 3px solid var(--border);
+    }
+    .log-item.turn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .log-item.suggest { border-left-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+    .log-item.disprove { border-left-color: var(--purple); background: rgba(168, 85, 247, 0.12); }
+    .log-item.alert { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
+    .log-item.win { border-left-color: var(--green); background: rgba(34, 197, 94, 0.14); }
+    .log-item.muted { color: var(--muted); }
+    .log-time { color: var(--muted); font-size: 11px; margin-right: 6px; }
+
+    /* Hand Cards */
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .clue-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;
+    }
+    .clue-card-type { font-size: 10px; color: var(--muted); display: block; font-weight: 600; }
+
+    /* Detective Notebook */
+    .notebook-wrap { max-height: 460px; overflow: auto; }
+    .notebook-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    .notebook-table th, .notebook-table td {
+      border: 1px solid var(--border); padding: 5px 4px; text-align: center;
+    }
+    .notebook-table th {
+      background: #0f172a; position: sticky; top: 0; z-index: 2; font-size: 11px;
+    }
+    .notebook-table td:first-child {
+      text-align: left; padding-left: 8px; font-weight: 700; white-space: nowrap;
+    }
+    .nb-section td {
+      background: #1e293b; color: var(--accent); font-weight: 800; font-size: 11px;
+      text-align: left !important; padding: 4px 8px;
+    }
+    .nb-cell { cursor: pointer; user-select: none; min-width: 28px; font-weight: 900; }
+    .nb-x { color: #ef4444; background: rgba(239, 68, 68, 0.12); }
+    .nb-o { color: #22c55e; background: rgba(34, 197, 94, 0.15); }
+    .nb-q { color: #f59e0b; background: rgba(245, 158, 11, 0.15); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 1000;
+    }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; width: 100%; max-width: 420px;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .modal-box h3 { margin: 0 0 12px; font-size: 18px; }
+    .field-group { margin-bottom: 12px; }
+    .field-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
+    .field-group select { width: 100%; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="hidden"></div>
+
+  <!-- ==================== 1. HOME SCREEN ==================== -->
+  <div id="homeScreen" class="center-wrap">
+    <div class="brand-header">
+      <div class="brand-badge">H</div>
+      <h1>한림대학교 클루(CLUE)</h1>
+      <p>실시간 멀티플레이어 · 용의자 6 · 도구 9 · 캠퍼스 9</p>
+    </div>
+
+    <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
+      <h2>🔄 진행 중인 게임 복귀</h2>
+      <p id="reconnectInfo" style="margin:0 0 10px; font-size:13px; color:var(--muted);"></p>
+      <div class="btn-row">
+        <button id="btnReconnect" class="btn-amber">다시 접속하기</button>
+        <button id="btnClearSession" class="btn-ghost">세션 지우기</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>👤 내 닉네임</h2>
+      <input id="inputNickname" type="text" placeholder="닉네임 입력 (예: 경아)" maxlength="12" style="width:100%;" />
+    </div>
+
+    <div class="card">
+      <h2>🏠 새 방 만들기</h2>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--muted);">방을 만들고 6자리 초대 코드를 친구들에게 공유하세요.</p>
+      <button id="btnCreateRoom" class="btn-primary btn-full">방 만들기</button>
+    </div>
+
+    <div class="card">
+      <h2>🔑 초대 코드로 입장</h2>
+      <div class="form-row">
+        <input id="inputRoomCode" type="text" placeholder="6자리 코드" maxlength="6" style="text-transform:uppercase; letter-spacing:2px; font-weight:800;" />
+        <button id="btnJoinRoom" class="btn-green">입장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. LOBBY SCREEN ==================== -->
+  <div id="lobbyScreen" class="center-wrap hidden">
+    <div class="brand-header" style="margin-bottom:14px;">
+      <h1>게임 대기실</h1>
+      <p>캐릭터를 고르고 친구들이 모이면 시작하세요</p>
+    </div>
+
+    <div class="room-code-box">
+      <div>
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">초대 코드</div>
+        <div id="lobbyCode" class="room-code-text">------</div>
+      </div>
+      <button id="btnCopyCode" class="btn-ghost">📋 복사</button>
+    </div>
+
+    <div class="card">
+      <h2>🎭 캐릭터 선택 (용의자 6명)</h2>
+      <div id="charGrid" class="char-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>👥 참가자 (<span id="lobbyPlayerCount">0</span>/6)</span>
+        <button id="btnAddBot" class="btn-ghost hidden" style="padding:5px 10px; font-size:12px;">🤖 AI 봇 추가</button>
+      </h2>
+      <div id="lobbyPlayerList" class="player-list"></div>
+    </div>
+
+    <div id="hostOptionCard" class="card hidden">
+      <h2>⚙️ 방장 설정</h2>
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; margin-bottom:12px;">
+        <input id="chkPublicExtra" type="checkbox" checked />
+        남는 카드(4~6인)를 모두에게 중앙 공개하기
+      </label>
+      <button id="btnStartGame" class="btn-amber btn-full" style="font-size:16px; padding:13px;">🎬 게임 시작</button>
+    </div>
+
+    <div id="guestWaitCard" class="card hidden" style="text-align:center; color:var(--muted); font-size:14px;">
+      방장이 게임을 시작할 때까지 기다리고 있습니다...
+    </div>
+
+    <button id="btnLeaveLobby" class="btn-ghost btn-full">나가기</button>
+  </div>
+
+  <!-- ==================== 3. GAME SCREEN ==================== -->
+  <div id="gameScreen" class="hidden">
+    <div class="game-topbar">
+      <div class="topbar-left">
+        <span id="topRoomCode" class="topbar-code" title="클릭해서 복사">------</span>
+        <span id="topMyInfo" style="font-size:13px; font-weight:700;"></span>
+      </div>
+      <div class="topbar-controls">
+        <button class="zoom-btn" id="btnZoomFit">맞춤</button>
+        <button class="zoom-btn" id="btnZoomOut">-</button>
+        <span id="zoomPct" style="font-size:12px; color:var(--muted); min-width:38px; text-align:center;">100%</span>
+        <button class="zoom-btn" id="btnZoomIn">+</button>
+      </div>
+    </div>
+
+    <div class="game-layout">
+      <!-- Left: Turn Banner + Board -->
+      <div>
+        <div id="turnBanner" class="turn-banner">
+          <div class="turn-who">
+            <div id="turnDot" class="char-dot"></div>
+            <div>
+              <div id="turnTitle" style="font-size:15px; font-weight:800;">-</div>
+              <div id="turnSub" style="font-size:12px; color:var(--muted);">-</div>
+            </div>
+          </div>
+          <span id="turnPhaseBadge" class="turn-phase-badge">-</span>
+        </div>
+
+        <div id="boardViewport" class="board-viewport">
+          <div id="boardScaleBox" class="board-scale-box">
+            <div id="boardCanvas">
+              <div id="gridLayer"></div>
+              <div id="overlayLayer"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#facc15;border:1px solid #ca8a04;"></span>복도</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>이동 가능</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#86efac;"></span>입장 가능한 방</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#d97706;"></span>출입구</span>
+        </div>
+      </div>
+
+      <!-- Right / Bottom: Tabs -->
+      <div class="side-panel">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="control">🎮 컨트롤 & 로그</button>
+          <button class="tab-btn" data-tab="cards">🃏 내 카드</button>
+          <button class="tab-btn" data-tab="notebook">📝 추리 노트</button>
+        </div>
+
+        <!-- Tab 1: Control & Logs -->
+        <div id="tab-control" class="tab-content">
+          <div id="actionBox" class="action-box"></div>
+
+          <div id="publicExtraBox" class="action-box hidden" style="padding:9px 12px;">
+            <div style="font-size:12px; font-weight:800; color:var(--accent); margin-bottom:4px;">📢 중앙 공개 카드 (범인 아님)</div>
+            <div id="publicExtraList" style="font-size:13px;"></div>
+          </div>
+
+          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:6px;">📜 실시간 게임 로그</div>
+          <div id="logList" class="log-list"></div>
+
+          <div class="form-row" style="margin-top:10px; margin-bottom:0;">
+            <input id="chatInput" type="text" placeholder="짧은 메시지 보내기..." maxlength="120" style="padding:8px 10px; font-size:13px;" />
+            <button id="btnSendChat" class="btn-ghost">전송</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: My Cards & Private Reveals -->
+        <div id="tab-cards" class="tab-content hidden">
+          <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🃏 내가 가진 카드</div>
+          <div id="myCardsGrid" class="cards-grid"></div>
+
+          <div style="font-size:13px; font-weight:800; margin:12px 0 8px;">🔐 비공개로 확인받은 카드</div>
+          <div id="revealHistory" style="display:flex; flex-direction:column; gap:6px; font-size:13px;"></div>
+        </div>
+
+        <!-- Tab 3: Detective Notebook -->
+        <div id="tab-notebook" class="tab-content hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:12px; color:var(--muted);">칸을 눌러 빈칸 → X → O → ? 전환</span>
+            <button id="btnAutoMark" class="btn-ghost" style="padding:5px 9px; font-size:11px;">✨ 내 카드 자동 X</button>
+          </div>
+          <div class="notebook-wrap">
+            <table id="notebookTable" class="notebook-table"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Suggestion Modal -->
+  <div id="modalSuggest" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>🔍 추리하기</h3>
+      <p id="suggestRoomText" style="margin:0 0 14px; font-size:13px; color:var(--accent); font-weight:700;"></p>
+      <div class="field-group">
+        <label>용의자</label>
+        <select id="selSuggestSuspect"></select>
+      </div>
+      <div class="field-group">
+        <label>범행도구</label>
+        <select id="selSuggestWeapon"></select>
+      </div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button id="btnCancelSuggest" class="btn-ghost">취소</button>
+        <button id="btnSubmitSuggest" class="btn-amber">추리 제출</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disprove Request Modal -->
+  <div id="modalDisprove" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: var(--purple);">
+      <h3>✋ 반박할 카드를 선택하세요</h3>
+      <p id="disproveDesc" style="margin:0 0 14px; font-size:13px; color:var(--muted);"></p>
+      <div id="disproveCardButtons" class="btn-stack"></div>
+    </div>
+  </div>
+
+  <!-- Private Reveal Modal -->
+  <div id="modalReveal" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: var(--accent); text-align:center;">
+      <h3>🔐 비공개 반박 카드 확인</h3>
+      <p id="revealDesc" style="font-size:14px; color:var(--muted); margin:0 0 14px;"></p>
+      <div id="revealCardBox" style="background:#0f172a; border:2px solid var(--accent); border-radius:14px; padding:18px; font-size:20px; font-weight:900; margin-bottom:16px;"></div>
+      <button id="btnCloseReveal" class="btn-primary btn-full">확인 (추리 노트에 기록하세요)</button>
+    </div>
+  </div>
+
+  <!-- Final Accusation Modal -->
+  <div id="modalAccuse" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: var(--red);">
+      <h3 style="color:#f87171;">⚖️ 최종 고발 (주의!)</h3>
+      <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">
+        정답이면 즉시 승리하지만, 하나라도 틀리면 <b>즉시 탈락</b>합니다.
+      </p>
+      <div class="field-group">
+        <label>범인 (용의자)</label>
+        <select id="selAccuseSuspect"></select>
+      </div>
+      <div class="field-group">
+        <label>범행도구</label>
+        <select id="selAccuseWeapon"></select>
+      </div>
+      <div class="field-group">
+        <label>범행장소</label>
+        <select id="selAccuseRoom"></select>
+      </div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button id="btnCancelAccuse" class="btn-ghost">취소</button>
+        <button id="btnSubmitAccuse" class="btn-red">최종 고발 제출</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="modalGameOver" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color: var(--green); text-align:center;">
+      <h3 id="gameOverTitle">🎉 사건 해결!</h3>
+      <p id="gameOverDesc" style="font-size:14px; color:var(--muted); margin:0 0 14px;"></p>
+      <div id="solutionBox" style="background:#0f172a; border:1px solid var(--green); border-radius:12px; padding:14px; margin-bottom:16px; font-size:15px; font-weight:800;"></div>
+      <div id="gameOverActions" class="btn-stack"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared/gameData.js"></script>
+  <script>
+    const DATA = window.HALLYM_CLUE_DATA;
+    const socket = io();
+
+    const state = {
+      roomCode: null,
+      playerId: null,
+      playerToken: null,
+      room: null,
+      hand: [],
+      reveals: [],
+      zoomMode: 'fit', // 'fit' | 'manual'
+      zoomScale: 1,
+      notebook: {} // key: "cardId|playerId" -> '' | 'X' | 'O' | '?'
+    };
+
+    const $ = id => document.getElementById(id);
+
+    // ---------------- Toast ----------------
+    let toastTimer = null;
+    function showToast(msg, bg = '#ef4444') {
+      const el = $('toast');
+      el.textContent = msg;
+      el.style.background = bg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // ---------------- Session Persistence ----------------
+    function saveSession() {
+      if (state.roomCode && state.playerToken) {
+        localStorage.setItem('hallym_clue_session', JSON.stringify({
+          roomCode: state.roomCode,
+          playerToken: state.playerToken,
+          nickname: $('inputNickname').value.trim()
+        }));
+      }
+    }
+    function loadSessionBanner() {
+      try {
+        const raw = localStorage.getItem('hallym_clue_session');
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.nickname) $('inputNickname').value = s.nickname;
+        if (s.roomCode && s.playerToken) {
+          $('reconnectInfo').textContent = `방 코드 [${s.roomCode}]에 다시 접속할 수 있습니다.`;
+          $('reconnectCard').classList.remove('hidden');
+        }
+      } catch {}
+    }
+
+    // ---------------- Static Select Options ----------------
+    function populateSelects() {
+      const fill = (sel, list) => {
+        sel.innerHTML = list.map(i => `<option value="${i.id}">${i.icon ? i.icon + ' ' : ''}${i.name}</option>`).join('');
+      };
+      fill($('selSuggestSuspect'), DATA.SUSPECTS);
+      fill($('selSuggestWeapon'), DATA.WEAPONS);
+      fill($('selAccuseSuspect'), DATA.SUSPECTS);
+      fill($('selAccuseWeapon'), DATA.WEAPONS);
+      fill($('selAccuseRoom'), DATA.ROOMS);
+    }
+
+    // ---------------- Board Scaling (100% Square Guarantee) ----------------
+    const BOARD_W = 748;
+    const BOARD_H = 778;
+
+    function updateBoardScale() {
+      const vp = $('boardViewport');
+      const box = $('boardScaleBox');
+      const canvas = $('boardCanvas');
+      if (!vp || vp.clientWidth === 0) return;
+
+      const availW = Math.max(260, vp.clientWidth - 14);
+      const fitScale = Math.min(1, availW / BOARD_W);
+      const scale = state.zoomMode === 'fit' ? fitScale : state.zoomScale;
+
+      canvas.style.transform = `scale(${scale})`;
+      box.style.width = `${Math.round(BOARD_W * scale)}px`;
+      box.style.height = `${Math.round(BOARD_H * scale)}px`;
+      $('zoomPct').textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    const resizeObs = new ResizeObserver(() => updateBoardScale());
+
+    // ---------------- Build Static 24x25 Grid ----------------
+    const cellElements = []; // [y][x]
+    function initBoardGrid() {
+      const gridEl = $('gridLayer');
+      gridEl.innerHTML = '';
+
+      // Map "rx,ry|dir" -> true for open doorways
+      const openDoors = new Set();
+      for (const r of DATA.ROOMS) {
+        for (const d of r.doors) {
+          openDoors.add(`${d.roomX},${d.roomY}|${d.wallDir}`);
+        }
+      }
+
+      for (let y = 0; y < DATA.HEIGHT; y++) {
+        cellElements[y] = [];
+        for (let x = 0; x < DATA.WIDTH; x++) {
+          const v = DATA.GRID[y][x];
+          const div = document.createElement('div');
+          div.className = 'cell';
+
+          if (v === 0) {
+            div.classList.add('cell-void');
+          } else if (v === 1) {
+            div.classList.add('cell-hall');
+            div.addEventListener('click', () => onHallClick(x, y));
+          } else if (v === 2) {
+            div.classList.add('cell-center');
+          } else if (v >= 11 && v <= 19) {
+            div.classList.add('cell-room');
+            const room = DATA.ROOM_BY_CODE[v];
+            // Add thick black walls wherever neighbor is NOT same room
+            const checkWall = (nx, ny, dir) => {
+              const out = nx < 0 || nx >= DATA.WIDTH || ny < 0 || ny >= DATA.HEIGHT || DATA.GRID[ny][nx] !== v;
+              if (out) {
+                if (openDoors.has(`${x},${y}|${dir}`)) {
+                  div.classList.add(`door-${dir}`);
+                } else {
+                  div.classList.add(`wall-${dir}`);
+                }
+              }
+            };
+            checkWall(x, y - 1, 'top');
+            checkWall(x, y + 1, 'bottom');
+            checkWall(x - 1, y, 'left');
+            checkWall(x + 1, y, 'right');
+
+            div.addEventListener('click', () => onRoomClick(room.id));
+          }
+
+          gridEl.appendChild(div);
+          cellElements[y][x] = div;
+        }
+      }
+    }
+
+    function onHallClick(x, y) {
+      if (!isMyTurn() || state.room.phase !== 'MOVING') return;
+      const ok = state.room.reachableTiles.some(t => t.x === x && t.y === y);
+      if (!ok) return;
+      socket.emit('turn:move', { targetType: 'tile', x, y });
+    }
+
+    function onRoomClick(roomId) {
+      if (!isMyTurn() || state.room.phase !== 'MOVING') return;
+      if (!state.room.reachableRooms.includes(roomId)) return;
+      socket.emit('turn:move', { targetType: 'room', roomId });
+    }
+
+    function isMyTurn() {
+      return state.room && state.room.currentPlayerId === state.playerId;
+    }
+
+    function getMe() {
+      return state.room ? state.room.players.find(p => p.id === state.playerId) : null;
+    }
+
+    // ---------------- Render Board Dynamic State ----------------
+    function renderBoard() {
+      const room = state.room;
+      if (!room) return;
+
+      const myMoving = isMyTurn() && room.phase === 'MOVING';
+      const tileSet = new Set(myMoving ? room.reachableTiles.map(t => `${t.x},${t.y}`) : []);
+      const roomSet = new Set(myMoving ? room.reachableRooms : []);
+
+      // Highlight reachable cells & rooms
+      for (let y = 0; y < DATA.HEIGHT; y++) {
+        for (let x = 0; x < DATA.WIDTH; x++) {
+          const v = DATA.GRID[y][x];
+          const el = cellElements[y][x];
+          if (v === 1) {
+            el.classList.toggle('reachable', tileSet.has(`${x},${y}`));
+          } else if (v >= 11 && v <= 19) {
+            const r = DATA.ROOM_BY_CODE[v];
+            el.classList.toggle('room-reachable', roomSet.has(r.id));
+          }
+        }
+      }
+
+      // Render Overlay Layer
+      const ov = $('overlayLayer');
+      ov.innerHTML = '';
+
+      // 1. Start markers
+      for (const s of DATA.SUSPECTS) {
+        const m = document.createElement('div');
+        m.className = 'start-marker';
+        m.style.left = `${s.startX * 30 + 15}px`;
+        m.style.top = `${s.startY * 30 + 15}px`;
+        m.style.background = s.color;
+        ov.appendChild(m);
+      }
+
+      // 2. Center HQ (대학본부)
+      const hq = document.createElement('div');
+      hq.className = 'center-hq';
+      hq.innerHTML = `
+        <div class="center-hq-top">
+          <div style="font-size:22px; line-height:1;">🔍</div>
+          <div style="font-size:15px; font-weight:900; margin-top:4px;">대학본부</div>
+          <div style="font-size:10px; color:#64748b; font-weight:700;">HALLYM UNIV.</div>
+        </div>
+        <div class="center-hq-bottom">
+          <div></div>
+          <div class="hq-stairs">비밀봉투</div>
+          <div></div>
+        </div>
+      `;
+      ov.appendChild(hq);
+
+      // 3. Room plaques & Secret passage badges & Enter badges
+      for (const r of DATA.ROOMS) {
+        const plaque = document.createElement('div');
+        plaque.className = 'room-plaque';
+        plaque.textContent = r.name;
+        plaque.style.left = `${r.labelPos.x * 30}px`;
+        plaque.style.top = `${r.labelPos.y * 30}px`;
+        ov.appendChild(plaque);
+
+        if (r.secretPassageTo && r.secretBadgePos) {
+          const sp = document.createElement('div');
+          sp.className = 'secret-plaque';
+          sp.textContent = r.secretLabel;
+          sp.style.left = `${r.secretBadgePos.x * 30}px`;
+          sp.style.top = `${r.secretBadgePos.y * 30}px`;
+          ov.appendChild(sp);
+        }
+
+        if (roomSet.has(r.id)) {
+          const badge = document.createElement('div');
+          badge.className = 'room-enter-badge';
+          badge.textContent = '🚪 입장';
+          badge.style.left = `${r.labelPos.x * 30}px`;
+          badge.style.top = `${r.labelPos.y * 30 + 22}px`;
+          ov.appendChild(badge);
+        }
+      }
+
+      // 4. Weapons inside rooms
+      const roomWeaponCount = {};
+      for (const w of DATA.WEAPONS) {
+        const rid = room.weapons[w.id] || w.defaultRoom;
+        const r = DATA.ROOM_BY_ID[rid];
+        const idx = roomWeaponCount[rid] || 0;
+        roomWeaponCount[rid] = idx + 1;
+        const slot = r.weaponSlots[idx % r.weaponSlots.length];
+        const wp = document.createElement('div');
+        wp.className = 'weapon-piece';
+        wp.textContent = w.icon;
+        wp.title = w.name;
+        wp.style.left = `${slot.x * 30 + 15}px`;
+        wp.style.top = `${slot.y * 30 + 15}px`;
+        ov.appendChild(wp);
+      }
+
+      // 5. Suspect Tokens
+      const curPlayer = room.players[room.currentTurnIndex];
+      const activeSuspectId = curPlayer ? curPlayer.suspectId : null;
+      const roomTokenCount = {};
+
+      for (const s of DATA.SUSPECTS) {
+        const pos = room.tokens[s.id];
+        if (!pos) continue;
+        let px, py;
+        if (pos.roomId) {
+          const r = DATA.ROOM_BY_ID[pos.roomId];
+          const idx = roomTokenCount[pos.roomId] || 0;
+          roomTokenCount[pos.roomId] = idx + 1;
+          const slot = r.tokenSlots[idx % r.tokenSlots.length];
+          px = slot.x * 30 + 15;
+          py = slot.y * 30 + 15;
+        } else {
+          px = pos.x * 30 + 15;
+          py = pos.y * 30 + 15;
+        }
+
+        const tk = document.createElement('div');
+        tk.className = 'token-piece' + (s.id === activeSuspectId ? ' active-turn' : '');
+        tk.style.left = `${px}px`;
+        tk.style.top = `${py}px`;
+        tk.style.background = s.color;
+        tk.style.color = s.textColor;
+        tk.textContent = s.short;
+        tk.title = s.name;
+        ov.appendChild(tk);
+      }
+    }
+
+    // ---------------- Render Lobby ----------------
+    function renderLobby() {
+      const room = state.room;
+      const me = getMe();
+      if (!room || !me) return;
+
+      $('lobbyCode').textContent = room.code;
+      $('lobbyPlayerCount').textContent = room.players.length;
+
+      const isHost = room.hostId === state.playerId;
+      $('hostOptionCard').classList.toggle('hidden', !isHost);
+      $('guestWaitCard').classList.toggle('hidden', isHost);
+      $('btnAddBot').classList.toggle('hidden', !isHost || room.players.length >= 6);
+      $('chkPublicExtra').checked = !!room.options.publicExtraCards;
+
+      // Character grid
+      const charGrid = $('charGrid');
+      charGrid.innerHTML = '';
+      for (const s of DATA.SUSPECTS) {
+        const owner = room.players.find(p => p.suspectId === s.id);
+        const isMine = me.suspectId === s.id;
+        const btn = document.createElement('button');
+        btn.className = 'char-btn' + (isMine ? ' selected' : '') + (owner && !isMine ? ' taken' : '');
+        btn.disabled = !!owner && !isMine;
+        btn.innerHTML = `
+          <div class="char-dot" style="background:${s.color};color:${s.textColor};">${s.short}</div>
+          <span>${s.name}</span>
+          <span style="font-size:10px;color:var(--muted);">${owner ? owner.nickname : '선택 가능'}</span>
+        `;
+        btn.addEventListener('click', () => socket.emit('lobby:selectChar', { suspectId: s.id }));
+        charGrid.appendChild(btn);
+      }
+
+      // Player list
+      const pList = $('lobbyPlayerList');
+      pList.innerHTML = '';
+      for (const p of room.players) {
+        const s = DATA.SUSPECT_BY_ID[p.suspectId];
+        const row = document.createElement('div');
+        row.className = 'player-item';
+        row.innerHTML = `
+          <div class="player-left">
+            <div class="char-dot" style="width:24px;height:24px;font-size:11px;background:${s.color};color:${s.textColor};">${s.short}</div>
+            <div>
+              <b>${p.nickname}</b>
+              <span style="font-size:12px;color:var(--muted);margin-left:4px;">(${s.name})</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${p.id === room.hostId ? '<span class="tag tag-host">방장</span>' : ''}
+            ${p.isBot && isHost ? `<button class="btn-ghost" style="padding:3px 8px;font-size:11px;" data-rmbot="${p.id}">제거</button>` : ''}
+          </div>
+        `;
+        pList.appendChild(row);
+      }
+      pList.querySelectorAll('[data-rmbot]').forEach(btn => {
+        btn.addEventListener('click', () => socket.emit('lobby:removeBot', { botId: btn.dataset.rmbot }));
+      });
+    }
+
+    // ---------------- Render Game UI ----------------
+    const PHASE_LABEL = {
+      TURN_START: '주사위 / 이동 선택',
+      MOVING: '이동할 칸 선택',
+      SUGGESTION: '추리 진행',
+      DISPROVING: '반박 카드 대기',
+      TURN_END: '턴 마무리',
+      GAME_OVER: '게임 종료'
+    };
+
+    function renderGameUI() {
+      const room = state.room;
+      const me = getMe();
+      if (!room || !me) return;
+
+      const mySuspect = DATA.SUSPECT_BY_ID[me.suspectId];
+      $('topRoomCode').textContent = room.code;
+      $('topMyInfo').textContent = `${me.nickname} (${mySuspect.name})`;
+
+      // Turn Banner
+      const curP = room.players[room.currentTurnIndex];
+      const curS = curP ? DATA.SUSPECT_BY_ID[curP.suspectId] : DATA.SUSPECTS[0];
+      const curPos = curP ? room.tokens[curP.suspectId] : null;
+      const locText = curPos?.roomId ? DATA.ROOM_BY_ID[curPos.roomId].name : (curPos ? `복도 (${curPos.x}, ${curPos.y})` : '-');
+
+      $('turnBanner').classList.toggle('my-turn', isMyTurn());
+      $('turnDot').style.background = curS.color;
+      $('turnDot').style.color = curS.textColor;
+      $('turnDot').textContent = curS.short;
+      $('turnTitle').textContent = curP ? `${curP.nickname} (${curS.name})의 차례` : '-';
+      $('turnSub').textContent = `현재 위치: ${locText}`;
+      $('turnPhaseBadge').textContent = PHASE_LABEL[room.phase] || room.phase;
+
+      // Action Box
+      const box = $('actionBox');
+      box.innerHTML = '';
+
+      if (room.dice) {
+        box.innerHTML += `
+          <div class="dice-display">
+            <div class="die-cube">${room.dice.d1}</div>
+            <span>+</span>
+            <div class="die-cube">${room.dice.d2}</div>
+            <span style="color:var(--accent);">= ${room.dice.total}</span>
+          </div>
+        `;
+      }
+
+      const stack = document.createElement('div');
+      stack.className = 'btn-stack';
+
+      if (me.eliminated && room.phase !== 'GAME_OVER') {
+        stack.innerHTML = `<div style="font-size:13px;color:#f87171;text-align:center;">❌ 최종 고발에 실패해 탈락했습니다. 다른 플레이어의 추리에 반박만 참여합니다.</div>`;
+      } else if (!isMyTurn()) {
+        if (room.phase === 'DISPROVING' && room.pendingSuggestion?.disproverId === me.id) {
+          stack.innerHTML = `<div style="font-size:13px;color:var(--purple);text-align:center;font-weight:700;">✋ 반박할 카드를 선택해 주세요!</div>`;
+        } else {
+          stack.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;">${curP ? curP.nickname : '상대방'}님의 행동을 기다리는 중...</div>`;
+        }
+      } else {
+        // My Turn Controls
+        const myPos = room.tokens[me.suspectId];
+        if (room.phase === 'TURN_START') {
+          const btnRoll = document.createElement('button');
+          btnRoll.className = 'btn-amber btn-full';
+          btnRoll.textContent = '🎲 주사위 굴리기 (2d6)';
+          btnRoll.onclick = () => socket.emit('turn:roll');
+          stack.appendChild(btnRoll);
+
+          if (myPos?.roomId) {
+            const curR = DATA.ROOM_BY_ID[myPos.roomId];
+            if (curR.secretPassageTo) {
+              const destR = DATA.ROOM_BY_ID[curR.secretPassageTo];
+              const btnSec = document.createElement('button');
+              btnSec.className = 'btn-primary btn-full';
+              btnSec.textContent = `🌀 비밀통로 이동 → ${destR.name}`;
+              btnSec.onclick = () => socket.emit('turn:secretPassage');
+              stack.appendChild(btnSec);
+            }
+            if (me.wasSummoned) {
+              const btnSum = document.createElement('button');
+              btnSum.className = 'btn-green btn-full';
+              btnSum.textContent = `📌 소환된 방(${curR.name})에서 바로 추리`;
+              btnSum.onclick = () => socket.emit('turn:summonSuggest');
+              stack.appendChild(btnSum);
+            }
+          }
+        } else if (room.phase === 'MOVING') {
+          const tip = document.createElement('div');
+          tip.style.cssText = 'font-size:12.5px;color:var(--accent);text-align:center;margin-bottom:4px;';
+          tip.textContent = '보드에서 파란 복도 또는 초록색 방을 터치하세요.';
+          stack.appendChild(tip);
+
+          // One-touch room entry buttons!
+          for (const rid of room.reachableRooms) {
+            const r = DATA.ROOM_BY_ID[rid];
+            const btnEnter = document.createElement('button');
+            btnEnter.className = 'btn-green btn-full';
+            btnEnter.textContent = `🚪 ${r.name} 입장하기`;
+            btnEnter.onclick = () => socket.emit('turn:move', { targetType: 'room', roomId: rid });
+            stack.appendChild(btnEnter);
+          }
+        } else if (room.phase === 'SUGGESTION') {
+          const curR = DATA.ROOM_BY_ID[myPos.roomId];
+          const btnSug = document.createElement('button');
+          btnSug.className = 'btn-amber btn-full';
+          btnSug.textContent = `🔍 ${curR.name}에서 추리하기`;
+          btnSug.onclick = () => openSuggestModal(curR);
+          stack.appendChild(btnSug);
+
+          const btnSkip = document.createElement('button');
+          btnSkip.className = 'btn-ghost btn-full';
+          btnSkip.textContent = '추리 건너뛰기';
+          btnSkip.onclick = () => socket.emit('turn:skipSuggestion');
+          stack.appendChild(btnSkip);
+        } else if (room.phase === 'DISPROVING') {
+          const dp = room.players.find(p => p.id === room.pendingSuggestion?.disproverId);
+          stack.innerHTML = `<div style="font-size:13px;color:var(--purple);text-align:center;font-weight:700;">⏳ ${dp ? dp.nickname : '상대방'}님이 반박 카드를 고르는 중...</div>`;
+        } else if (room.phase === 'TURN_END') {
+          const btnEnd = document.createElement('button');
+          btnEnd.className = 'btn-primary btn-full';
+          btnEnd.textContent = '⏭️ 턴 종료하기';
+          btnEnd.onclick = () => socket.emit('turn:end');
+          stack.appendChild(btnEnd);
+        }
+
+        if (['TURN_START', 'MOVING', 'SUGGESTION', 'TURN_END'].includes(room.phase)) {
+          const btnAcc = document.createElement('button');
+          btnAcc.className = 'btn-red btn-full';
+          btnAcc.style.marginTop = '4px';
+          btnAcc.textContent = '⚖️ 최종 고발하기';
+          btnAcc.onclick = () => $('modalAccuse').classList.remove('hidden');
+          stack.appendChild(btnAcc);
+        }
+      }
+      box.appendChild(stack);
+
+      // Public extra cards
+      if (room.publicExtraCards && room.publicExtraCards.length > 0) {
+        $('publicExtraBox').classList.remove('hidden');
+        $('publicExtraList').textContent = room.publicExtraCards.map(id => DATA.CARD_BY_ID[id].name).join(' · ');
+      } else {
+        $('publicExtraBox').classList.add('hidden');
+      }
+
+      // Logs
+      const logEl = $('logList');
+      logEl.innerHTML = room.logs.map(l => `
+        <div class="log-item ${l.type || ''}">
+          <span class="log-time">${l.time}</span>${escapeHtml(l.text)}
+        </div>
+      `).join('');
+
+      // Game Over Modal
+      if (room.phase === 'GAME_OVER' && room.solution) {
+        const sol = room.solution;
+        const winner = room.players.find(p => p.id === room.winnerId);
+        $('gameOverTitle').textContent = winner ? `🎉 ${winner.nickname}님 승리!` : '💀 전원 탈락!';
+        $('gameOverDesc').textContent = winner
+          ? `${winner.nickname}님이 중앙 대학본부의 진실을 밝혀냈습니다.`
+          : '아무도 사건을 해결하지 못했습니다.';
+        $('solutionBox').innerHTML = `
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">중앙 대학본부 비밀 봉투 정답</div>
+          👤 ${DATA.SUSPECT_BY_ID[sol.suspectId].name} &nbsp;/&nbsp;
+          ${DATA.WEAPON_BY_ID[sol.weaponId].icon} ${DATA.WEAPON_BY_ID[sol.weaponId].name} &nbsp;/&nbsp;
+          🏛️ ${DATA.ROOM_BY_ID[sol.roomId].name}
+        `;
+        const act = $('gameOverActions');
+        act.innerHTML = '';
+        if (room.hostId === state.playerId) {
+          const b = document.createElement('button');
+          b.className = 'btn-amber btn-full';
+          b.textContent = '🔄 새 게임 (로비로 돌아가기)';
+          b.onclick = () => {
+            $('modalGameOver').classList.add('hidden');
+            socket.emit('game:backToLobby');
+          };
+          act.appendChild(b);
+        } else {
+          act.innerHTML = `<div style="font-size:13px;color:var(--muted);">방장이 로비로 이동하면 새 게임을 시작할 수 있습니다.</div>`;
+        }
+        $('modalGameOver').classList.remove('hidden');
+      } else {
+        $('modalGameOver').classList.add('hidden');
+      }
+
+      renderBoard();
+      renderMyCards();
+      renderNotebook();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // ---------------- Render Private Cards ----------------
+    function renderMyCards() {
+      const grid = $('myCardsGrid');
+      const typeLabel = { suspect: '용의자', weapon: '범행도구', room: '장소' };
+      if (state.hand.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;color:var(--muted);font-size:13px;">분배된 카드가 없습니다.</div>';
+      } else {
+        grid.innerHTML = state.hand.map(cid => {
+          const c = DATA.CARD_BY_ID[cid];
+          const badge = c.type === 'suspect'
+            ? `<span class="char-dot" style="width:24px;height:24px;font-size:11px;background:${c.color};color:${DATA.SUSPECT_BY_ID[cid].textColor};">${DATA.SUSPECT_BY_ID[cid].short}</span>`
+            : `<span style="font-size:18px;">${c.icon}</span>`;
+          return `
+            <div class="clue-card">
+              ${badge}
+              <div>
+                <span class="clue-card-type">${typeLabel[c.type]}</span>
+                ${c.name}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const rev = $('revealHistory');
+      if (state.reveals.length === 0) {
+        rev.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">아직 반박으로 확인받은 카드가 없습니다.</div>';
+      } else {
+        rev.innerHTML = state.reveals.map(r => `
+          <div class="log-item disprove">
+            <span class="log-time">${r.time}</span>
+            <b>${escapeHtml(r.fromNickname)}</b>님이 <b>[${r.cardName}]</b> 카드를 보여주었습니다.
+          </div>
+        `).join('');
+      }
+    }
+
+    // ---------------- Detective Notebook ----------------
+    function notebookStorageKey() {
+      return `hallym_clue_nb_${state.roomCode}_${state.playerId}`;
+    }
+    function loadNotebook() {
+      try {
+        const raw = localStorage.getItem(notebookStorageKey());
+        state.notebook = raw ? JSON.parse(raw) : {};
+      } catch { state.notebook = {}; }
+    }
+    function saveNotebook() {
+      try {
+        localStorage.setItem(notebookStorageKey(), JSON.stringify(state.notebook));
+      } catch {}
+    }
+
+    function renderNotebook() {
+      const room = state.room;
+      if (!room) return;
+      const tbl = $('notebookTable');
+      const players = room.players;
+
+      let html = `<thead><tr><th>항목</th>${players.map(p => {
+        const s = DATA.SUSPECT_BY_ID[p.suspectId];
+        return `<th title="${escapeHtml(p.nickname)}"><span style="color:${s.color};">●</span> ${escapeHtml(p.nickname.slice(0, 3))}</th>`;
+      }).join('')}</tr></thead><tbody>`;
+
+      const groups = [
+        { title: '👤 용의자 (6)', items: DATA.SUSPECTS },
+        { title: '🔪 범행도구 (9)', items: DATA.WEAPONS },
+        { title: '🏛️ 한림대 캠퍼스 (9)', items: DATA.ROOMS }
+      ];
+
+      for (const g of groups) {
+        html += `<tr class="nb-section"><td colspan="${players.length + 1}">${g.title}</td></tr>`;
+        for (const item of g.items) {
+          html += `<tr><td>${item.icon ? item.icon + ' ' : ''}${item.name}</td>`;
+          for (const p of players) {
+            const key = `${item.id}|${p.id}`;
+            const val = state.notebook[key] || '';
+            const cls = val === 'X' ? 'nb-x' : val === 'O' ? 'nb-o' : val === '?' ? 'nb-q' : '';
+            html += `<td class="nb-cell ${cls}" data-nb="${key}">${val}</td>`;
+          }
+          html += `</tr>`;
+        }
+      }
+      html += '</tbody>';
+      tbl.innerHTML = html;
+
+      tbl.querySelectorAll('.nb-cell').forEach(td => {
+        td.addEventListener('click', () => {
+          const key = td.dataset.nb;
+          const order = ['', 'X', 'O', '?'];
+          const cur = state.notebook[key] || '';
+          state.notebook[key] = order[(order.indexOf(cur) + 1) % order.length];
+          saveNotebook();
+          renderNotebook();
+        });
+      });
+    }
+
+    // ---------------- Modals ----------------
+    function openSuggestModal(curRoom) {
+      $('suggestRoomText').textContent = `현재 방: 🏛️ ${curRoom.name}`;
+      $('modalSuggest').classList.remove('hidden');
+    }
+
+    // ---------------- Screen Switching ----------------
+    function syncScreen() {
+      if (!state.room) {
+        $('homeScreen').classList.remove('hidden');
+        $('lobbyScreen').classList.add('hidden');
+        $('gameScreen').classList.add('hidden');
+        return;
+      }
+      $('homeScreen').classList.add('hidden');
+      if (state.room.phase === 'LOBBY') {
+        $('lobbyScreen').classList.remove('hidden');
+        $('gameScreen').classList.add('hidden');
+        renderLobby();
+      } else {
+        $('lobbyScreen').classList.add('hidden');
+        $('gameScreen').classList.remove('hidden');
+        renderGameUI();
+        requestAnimationFrame(updateBoardScale);
+      }
+    }
+
+    // ---------------- Socket Events ----------------
+    socket.on('error:msg', (msg) => showToast(msg));
+
+    socket.on('room:joined', ({ roomCode, playerId, playerToken }) => {
+      state.roomCode = roomCode;
+      state.playerId = playerId;
+      state.playerToken = playerToken;
+      saveSession();
+      loadNotebook();
+    });
+
+    socket.on('room:state', (roomState) => {
+      state.room = roomState;
+      syncScreen();
+    });
+
+    socket.on('private:sync', ({ hand, reveals }) => {
+      state.hand = hand || [];
+      state.reveals = reveals || [];
+      renderMyCards();
+    });
+
+    socket.on('private:disproveRequest', (req) => {
+      const s = DATA.SUSPECT_BY_ID[req.suspectId].name;
+      const w = DATA.WEAPON_BY_ID[req.weaponId].name;
+      const r = DATA.ROOM_BY_ID[req.roomId].name;
+      $('disproveDesc').textContent = `${req.suggesterName}님의 추리 [${s} / ${w} / ${r}]에 대해 비공개로 보여줄 카드 1장을 선택하세요.`;
+      const wrap = $('disproveCardButtons');
+      wrap.innerHTML = '';
+      for (const cid of req.matchingCards) {
+        const c = DATA.CARD_BY_ID[cid];
+        const btn = document.createElement('button');
+        btn.className = 'btn-amber btn-full';
+        btn.textContent = `${c.icon ? c.icon + ' ' : '👤 '}${c.name} 보여주기`;
+        btn.onclick = () => {
+          $('modalDisprove').classList.add('hidden');
+          socket.emit('turn:disprove', { cardId: cid });
+        };
+        wrap.appendChild(btn);
+      }
+      $('modalDisprove').classList.remove('hidden');
+    });
+
+    socket.on('private:disproveReveal', (rev) => {
+      const c = DATA.CARD_BY_ID[rev.cardId];
+      $('revealDesc').textContent = `${rev.fromNickname}님이 아래 카드를 비공개로 보여주었습니다.`;
+      $('revealCardBox').textContent = `${c.icon ? c.icon + ' ' : '👤 '}${c.name}`;
+      $('modalReveal').classList.remove('hidden');
+    });
+
+    // ---------------- UI Listeners ----------------
+    $('btnCreateRoom').onclick = () => {
+      const nickname = $('inputNickname').value.trim();
+      if (!nickname) return showToast('닉네임을 먼저 입력해 주세요.');
+      socket.emit('room:create', { nickname });
+    };
+
+    $('btnJoinRoom').onclick = () => {
+      const nickname = $('inputNickname').value.trim();
+      const roomCode = $('inputRoomCode').value.trim().toUpperCase();
+      if (!nickname) return showToast('닉네임을 입력해 주세요.');
+      if (roomCode.length < 4) return showToast('방 코드를 입력해 주세요.');
+      socket.emit('room:join', { roomCode, nickname });
+    };
+
+    $('btnReconnect').onclick = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem('hallym_clue_session'));
+        if (s) socket.emit('room:join', { roomCode: s.roomCode, nickname: s.nickname, playerToken: s.playerToken });
+      } catch {}
+    };
+
+    $('btnClearSession').onclick = () => {
+      localStorage.removeItem('hallym_clue_session');
+      $('reconnectCard').classList.add('hidden');
+    };
+
+    $('btnCopyCode').onclick = () => {
+      if (!state.roomCode) return;
+      navigator.clipboard?.writeText(state.roomCode);
+      showToast(`방 코드 [${state.roomCode}] 복사 완료!`, '#16a34a');
+    };
+    $('topRoomCode').onclick = () => $('btnCopyCode').click();
+
+    $('chkPublicExtra').onchange = (e) => socket.emit('lobby:toggleOption', { publicExtraCards: e.target.checked });
+    $('btnAddBot').onclick = () => socket.emit('lobby:addBot');
+    $('btnStartGame').onclick = () => socket.emit('game:start');
+    $('btnLeaveLobby').onclick = () => {
+      localStorage.removeItem('hallym_clue_session');
+      location.reload();
+    };
+
+    // Zoom
+    $('btnZoomFit').onclick = () => { state.zoomMode = 'fit'; updateBoardScale(); };
+    $('btnZoomIn').onclick = () => {
+      const vp = $('boardViewport');
+      if (state.zoomMode === 'fit') state.zoomScale = Math.min(1, (vp.clientWidth - 14) / BOARD_W);
+      state.zoomMode = 'manual';
+      state.zoomScale = Math.min(1.5, +(state.zoomScale + 0.15).toFixed(2));
+      updateBoardScale();
+    };
+    $('btnZoomOut').onclick = () => {
+      const vp = $('boardViewport');
+      if (state.zoomMode === 'fit') state.zoomScale = Math.min(1, (vp.clientWidth - 14) / BOARD_W);
+      state.zoomMode = 'manual';
+      state.zoomScale = Math.max(0.35, +(state.zoomScale - 0.15).toFixed(2));
+      updateBoardScale();
+    };
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['control', 'cards', 'notebook'].forEach(t => {
+          $(`tab-${t}`).classList.toggle('hidden', btn.dataset.tab !== t);
+        });
+      });
+    });
+
+    // Modals
+    $('btnCancelSuggest').onclick = () => $('modalSuggest').classList.add('hidden');
+    $('btnSubmitSuggest').onclick = () => {
+      $('modalSuggest').classList.add('hidden');
+      socket.emit('turn:suggest', {
+        suspectId: $('selSuggestSuspect').value,
+        weaponId: $('selSuggestWeapon').value
+      });
+    };
+
+    $('btnCloseReveal').onclick = () => $('modalReveal').classList.add('hidden');
+
+    $('btnCancelAccuse').onclick = () => $('modalAccuse').classList.add('hidden');
+    $('btnSubmitAccuse').onclick = () => {
+      $('modalAccuse').classList.add('hidden');
+      socket.emit('turn:accuse', {
+        suspectId: $('selAccuseSuspect').value,
+        weaponId: $('selAccuseWeapon').value,
+        roomId: $('selAccuseRoom').value
+      });
+    };
+
+    // Chat
+    $('btnSendChat').onclick = () => {
+      const txt = $('chatInput').value.trim();
+      if (!txt) return;
+      socket.emit('chat:send', { text: txt });
+      $('chatInput').value = '';
+    };
+    $('chatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('btnSendChat').click();
+    });
+
+    // Auto mark my cards + public extra cards in notebook
+    $('btnAutoMark').onclick = () => {
+      if (!state.room) return;
+      for (const cid of state.hand) {
+        state.notebook[`${cid}|${state.playerId}`] = 'O';
+      }
+      for (const cid of (state.room.publicExtraCards || [])) {
+        for (const p of state.room.players) {
+          state.notebook[`${cid}|${p.id}`] = 'X';
+        }
+      }
+      saveNotebook();
+      renderNotebook();
+      showToast('내 카드(O)와 중앙 공개 카드(X)를 노트에 표시했습니다!', '#16a34a');
+    };
+
+    // Init
+    populateSelects();
+    initBoardGrid();
+    loadSessionBanner();
+    resizeObs.observe($('boardViewport'));
+  </script>
+</body>
+</html>
