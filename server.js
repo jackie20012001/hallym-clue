@@ -61,19 +61,62 @@ function createInitialWeapons() {
   return weapons;
 }
 
-function createSpecialDeck() {
+function createSpecialDeck(remainingAttacks = 8) {
   const deck = [];
-  for (const sc of DATA.SPECIAL_CARDS) deck.push(sc.id, sc.id);
+  // 특수카드 5종 × 각 3장 = 15장
+  for (const sc of DATA.SPECIAL_CARDS) {
+    deck.push(sc.id, sc.id, sc.id);
+  }
+  // 범인의 습격 카드 8장 (재셔플 시 남은 횟수만큼만 포함)
+  for (let i = 0; i < remainingAttacks; i++) {
+    deck.push('culprit_attack');
+  }
   return shuffle(deck);
 }
 
+/**
+ * 특수카드 1장 뽑기.
+ * 범인의 습격 카운트가 8에 도달해 해당 플레이어가 탈락하면 true 반환.
+ */
 function drawSpecialCard(room, player, source = 'dice') {
-  if (!room.specialDeck || room.specialDeck.length === 0) room.specialDeck = createSpecialDeck();
+  if (!room.specialDeck || room.specialDeck.length === 0) {
+    const remAttacks = Math.max(0, 8 - (room.attackCount || 0));
+    room.specialDeck = createSpecialDeck(remAttacks);
+  }
   const cardId = room.specialDeck.pop();
+  const reason = source === 'tile' ? '복도의 ❓ 특수 칸에 도착해' : '특수 주사위(?)로';
+
+  if (cardId === 'culprit_attack') {
+    room.attackCount = Math.min(8, (room.attackCount || 0) + 1);
+    const isWarning7 = (room.attackCount === 7);
+    const isEliminated8 = (room.attackCount >= 8);
+
+    addLog(room, `🔪 [범인의 습격] ${player.nickname}님이 ${reason} '범인의 습격' 카드를 뽑았습니다! (현재 카운트: ${room.attackCount}/8)`, 'alert');
+    if (isWarning7) {
+      addLog(room, `🚨 [긴급 경고] 범인의 습격 카운트가 7/8에 도달했습니다! 다음 습격 카드를 뽑는 사람은 즉시 탈락합니다!`, 'alert');
+    }
+
+    if (isEliminated8) {
+      player.eliminated = true;
+      player.extraTurn = false;
+      addLog(room, `💀 [탈락] 범인의 습격 카운트가 8/8이 되어 ${player.nickname}님이 게임에서 탈락했습니다! (앞으로 반박에만 참여합니다)`, 'alert');
+    }
+
+    io.to(room.code).emit('room:culpritAttack', {
+      count: room.attackCount,
+      victimId: player.id,
+      victimName: player.nickname,
+      isWarning7,
+      isEliminated8,
+      source
+    });
+
+    return isEliminated8;
+  }
+
   const instance = { uid: randomToken(), cardId };
   player.specialCards.push(instance);
   const sc = DATA.SPECIAL_BY_ID[cardId];
-  const reason = source === 'tile' ? '복도의 ❓ 특수 칸에 도착해' : '특수 주사위(?)로';
   addLog(room, `❓ ${player.nickname}님이 ${reason} 특수카드 1장을 획득했습니다!`, 'special');
   if (!player.isBot && player.socketId) {
     io.to(player.socketId).emit('private:specialDrawn', {
@@ -81,6 +124,7 @@ function drawSpecialCard(room, player, source = 'dice') {
     });
   }
   emitPrivateData(room, player);
+  return false;
 }
 
 function handleEnterHQ(room, player) {
@@ -135,6 +179,7 @@ function buildPublicState(room) {
     reachableTiles: room.reachableTiles,
     reachableRooms: room.reachableRooms,
     hqExtraCount: (room.hqExtraCards || []).length,
+    attackCount: room.attackCount || 0,
     pendingSuggestion: room.pendingSuggestion
       ? {
           id: room.pendingSuggestion.id,
@@ -445,7 +490,10 @@ function scheduleBotIfNeeded(room) {
       room.reachableTiles = res.reachableTiles;
       room.reachableRooms = res.reachableRooms;
       addLog(room, `🎲 ${cur.nickname}님이 주사위 ${isSpecial ? '❓(1)' : d1} + ${d2} = ${d1 + d2}을 굴렸습니다.`, 'info');
-      if (isSpecial) drawSpecialCard(room, cur, 'dice');
+      if (isSpecial && drawSpecialCard(room, cur, 'dice')) {
+        advanceTurn(room);
+        return;
+      }
 
       room.phase = (res.reachableRooms.length === 0 && res.reachableTiles.length === 0) ? 'TURN_END' : 'MOVING';
       broadcastRoom(room);
@@ -484,7 +532,10 @@ function scheduleBotIfNeeded(room) {
         room.tokens[cur.suspectId] = { x: tile.x, y: tile.y, roomId: null };
         cur.wasSummoned = false;
         room.reachableTiles = []; room.reachableRooms = [];
-        if (DATA.isQuestionTile(tile.x, tile.y)) drawSpecialCard(room, cur, 'tile');
+        if (DATA.isQuestionTile(tile.x, tile.y) && drawSpecialCard(room, cur, 'tile')) {
+          advanceTurn(room);
+          return;
+        }
         room.phase = 'TURN_END';
       } else {
         room.phase = 'TURN_END';
@@ -523,7 +574,7 @@ io.on('connection', (socket) => {
     const room = {
       code, phase: 'LOBBY', hostId: player.id, options: { publicExtraCards: true },
       players: [player], tokens: createInitialTokens(), weapons: createInitialWeapons(),
-      specialDeck: createSpecialDeck(), solution: null, hqExtraCards: [],
+      specialDeck: createSpecialDeck(8), attackCount: 0, solution: null, hqExtraCards: [],
       currentTurnIndex: 0, dice: null, reachableTiles: [], reachableRooms: [],
       pendingSuggestion: null, suggestionHistory: [], lastMove: null, winnerId: null, logs: []
     };
@@ -658,7 +709,8 @@ io.on('connection', (socket) => {
       while (remaining.length > 0) { room.players[idx % n].hand.push(remaining.pop()); idx++; }
     }
 
-    room.specialDeck = createSpecialDeck();
+    room.attackCount = 0;
+    room.specialDeck = createSpecialDeck(8);
     room.tokens = createInitialTokens();
     room.weapons = createInitialWeapons();
     room.currentTurnIndex = 0;
@@ -675,7 +727,7 @@ io.on('connection', (socket) => {
     if (room.hqExtraCards.length > 0) {
       addLog(room, `🏛️ 남는 카드 ${room.hqExtraCards.length}장이 대학본부에 비치되었습니다. (입장 시 확인 가능)`, 'info');
     }
-    addLog(room, `❓ 주사위 '?' 눈 또는 복도의 ❓ 칸(9곳)에 도착하면 특수카드를 얻습니다!`, 'special');
+    addLog(room, `❓ 주사위 '?' 눈 또는 복도의 ❓ 칸(8곳)에서 특수카드(15장) 또는 🔪범인의 습격(8장)을 뽑습니다!`, 'special');
 
     const first = room.players[0];
     addLog(room, `👉 ${first.nickname} (${DATA.SUSPECT_BY_ID[first.suspectId].name})님의 차례입니다.`, 'turn');
@@ -703,7 +755,10 @@ io.on('connection', (socket) => {
     room.reachableRooms = res.reachableRooms;
 
     addLog(room, `🎲 ${player.nickname}님이 주사위 ${isSpecial ? '❓(1)' : d1} + ${d2} = ${d1 + d2}을 굴렸습니다.`, 'info');
-    if (isSpecial) drawSpecialCard(room, player, 'dice');
+    if (isSpecial && drawSpecialCard(room, player, 'dice')) {
+      advanceTurn(room);
+      return;
+    }
 
     room.phase = (res.reachableTiles.length === 0 && res.reachableRooms.length === 0) ? 'TURN_END' : 'MOVING';
     broadcastRoom(room);
@@ -845,8 +900,9 @@ io.on('connection', (socket) => {
       room.reachableTiles = []; room.reachableRooms = [];
       room.phase = 'TURN_END';
       addLog(room, `👣 ${player.nickname}님이 복도 (${x}, ${y})로 이동했습니다.`, 'muted');
-      if (DATA.isQuestionTile(x, y)) {
-        drawSpecialCard(room, player, 'tile');
+      if (DATA.isQuestionTile(x, y) && drawSpecialCard(room, player, 'tile')) {
+        advanceTurn(room);
+        return;
       }
       broadcastRoom(room);
     }
@@ -903,7 +959,7 @@ io.on('connection', (socket) => {
     if (!ctx || ctx.room.hostId !== ctx.player.id) return;
     const { room } = ctx;
     room.phase = 'LOBBY';
-    room.solution = null; room.hqExtraCards = []; room.dice = null;
+    room.attackCount = 0; room.solution = null; room.hqExtraCards = []; room.dice = null;
     room.reachableTiles = []; room.reachableRooms = [];
     room.pendingSuggestion = null; room.suggestionHistory = []; room.lastMove = null; room.winnerId = null;
     room.tokens = createInitialTokens(); room.weapons = createInitialWeapons();
@@ -936,5 +992,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🏛️ 한림대학교 클루(CLUE) v4 서버 실행됨 (Port ${PORT})`);
+  console.log(`🏛️ 한림대학교 클루(CLUE) v5 서버 실행됨 (Port ${PORT})`);
 });
