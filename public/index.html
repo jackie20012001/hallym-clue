@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) v3 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v3.1 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -254,7 +254,7 @@
       display: flex; align-items: center; justify-content: center;
       font-size: 11px; font-weight: 900; z-index: 25;
       box-shadow: 0 2px 6px rgba(0,0,0,0.45);
-      transition: left 0.1s linear, top 0.1s linear;
+      transition: left 0.22s ease-in-out, top 0.22s ease-in-out;
     }
     .token-piece.active-turn {
       box-shadow: 0 0 0 3px #f59e0b, 0 0 14px #f59e0b;
@@ -421,6 +421,10 @@
     .nb-x { color: #ef4444; background: rgba(239, 68, 68, 0.12); }
     .nb-o { color: #22c55e; background: rgba(34, 197, 94, 0.15); }
     .nb-q { color: #f59e0b; background: rgba(245, 158, 11, 0.15); }
+    .nb-item-name { cursor: pointer; user-select: none; transition: background 0.15s; }
+    .nb-item-name:hover { background: rgba(239, 68, 68, 0.12); }
+    .nb-item-name.starred { color: #fca5a5; background: rgba(239, 68, 68, 0.2); }
+    .nb-star { color: #ef4444; font-size: 13px; margin-left: 4px; text-shadow: 0 0 6px rgba(239, 68, 68, 0.65); }
 
     /* Modals */
     .modal-backdrop {
@@ -446,7 +450,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v3 · 추리 현황판 · 한 칸 이동 애니메이션 · 내 위치 화살표</p>
+      <p>v3.1 · 뚜벅뚜벅 이동 · 추리 현황판 · 노트 ★ 표시</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -628,7 +632,7 @@
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span style="font-size:12px; color:var(--muted);">칸 터치: 빈칸 → X → O → ?</span>
+            <span style="font-size:12px; color:var(--muted);">이름: ★ 표시 · 칸: X → O → ?</span>
             <button id="btnAutoMark" class="btn-ghost" style="padding:5px 9px; font-size:11px;">✨ 내 카드 자동 표시</button>
           </div>
           <div class="notebook-wrap">
@@ -805,10 +809,48 @@
         return enabled;
       }
 
-      // Soft footstep sound (v3)
+      // Clear, punchy wooden-floor footstep sound ("뚜벅뚜벅") (v3.1)
       function sfxStep(stepIdx = 0) {
-        const pitch = stepIdx % 2 === 0 ? 190 : 225;
-        playTone(pitch, 0.055, 'sine', 0.038);
+        if (!enabled) return;
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const isLeft = (stepIdx % 2 === 0);
+
+        // 1) Low heel thump (pitch drop)
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isLeft ? 165 : 140, now);
+        osc.frequency.exponentialRampToValueAtTime(isLeft ? 52 : 44, now + 0.085);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.26, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+
+        // 2) Crisp shoe-tap noise burst
+        const bufSize = Math.floor(c.sampleRate * 0.045);
+        const buf = c.createBuffer(1, bufSize, c.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.35));
+        }
+        const noise = c.createBufferSource();
+        noise.buffer = buf;
+        const filter = c.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(isLeft ? 950 : 780, now);
+        filter.Q.setValueAtTime(1.8, now);
+        const nGain = c.createGain();
+        nGain.gain.setValueAtTime(0.16, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(c.destination);
+        noise.start(now);
       }
       function sfxDice() {
         [320, 440, 380, 520].forEach((f, i) => playTone(f, 0.07, 'square', 0.035, i * 0.05));
@@ -1001,7 +1043,7 @@
         return;
       }
 
-      const stepMs = 105;
+      const stepMs = 240;
       path.forEach((pt, idx) => {
         const timer = setTimeout(() => {
           tk.style.left = `${pt.x * 30 + 15}px`;
@@ -1550,7 +1592,8 @@
       for (const g of groups) {
         html += `<tr class="nb-section"><td colspan="${players.length + 1}">${g.title}</td></tr>`;
         for (const item of g.items) {
-          html += `<tr><td>${item.icon ? item.icon + ' ' : ''}${item.name}</td>`;
+          const isStarred = !!state.notebook[`STAR|${item.id}`];
+          html += `<tr><td class="nb-item-name ${isStarred ? 'starred' : ''}" data-star="${item.id}">${item.icon ? item.icon + ' ' : ''}${item.name}${isStarred ? '<span class="nb-star">★</span>' : ''}</td>`;
           for (const p of players) {
             const key = `${item.id}|${p.id}`;
             const val = state.notebook[key] || '';
@@ -1562,6 +1605,15 @@
       }
       html += '</tbody>';
       tbl.innerHTML = html;
+      tbl.querySelectorAll('.nb-item-name').forEach(td => {
+        td.addEventListener('click', () => {
+          const key = `STAR|${td.dataset.star}`;
+          if (state.notebook[key]) delete state.notebook[key];
+          else state.notebook[key] = true;
+          saveNotebook();
+          renderNotebook();
+        });
+      });
       tbl.querySelectorAll('.nb-cell').forEach(td => {
         td.addEventListener('click', () => {
           const key = td.dataset.nb;
