@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="한림대 클루" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>한림대학교 클루(CLUE) v5.7 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.8 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -551,6 +551,142 @@
       padding: 8px 10px;
     }
     .inline-suggest-panel .field-group { margin-bottom: 4px; }
+    .inline-accuse-panel {
+      background: linear-gradient(180deg, #450a0a 0%, #111827 100%);
+      border: 2px solid var(--red);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 10px 28px rgba(239, 68, 68, 0.3);
+    }
+    .inline-accuse-panel h3 {
+      margin: 0;
+      font-size: 17px;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .inline-accuse-panel .field-group { margin-bottom: 3px; }
+
+    .inline-history-panel {
+      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+      border: 2px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 320px;
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.2);
+    }
+    .inline-history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .inline-history-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 560px;
+    }
+
+    /* v5.8 Grand Final Accusation Drama Overlay */
+    #accusationDramaOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9800;
+      background: radial-gradient(circle at center, rgba(69, 10, 10, 0.94) 0%, rgba(2, 6, 23, 0.98) 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .drama-spotlight {
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.26) 0%, rgba(239, 68, 68, 0.12) 40%, transparent 70%);
+      pointer-events: none;
+      animation: spotlightPulse 1.6s ease-in-out infinite alternate;
+    }
+    @keyframes spotlightPulse {
+      from { transform: scale(0.92); opacity: 0.75; }
+      to { transform: scale(1.12); opacity: 1; }
+    }
+    .drama-accuser-tag {
+      position: relative;
+      z-index: 2;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fde68a;
+      letter-spacing: 1px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(253, 224, 71, 0.5);
+      margin-bottom: 18px;
+    }
+    .drama-stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      opacity: 0;
+      transform: scale(0.84) translateY(14px);
+      transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.2);
+    }
+    .drama-stage.visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+    .drama-stage.fading {
+      opacity: 0;
+      transform: scale(1.08) translateY(-10px);
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+    .drama-art {
+      width: 150px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 12px 28px rgba(0,0,0,0.65));
+    }
+    .drama-line {
+      font-size: clamp(24px, 5.5vw, 40px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(239, 68, 68, 0.85), 0 2px 4px rgba(0,0,0,0.9);
+      letter-spacing: -0.5px;
+      line-height: 1.25;
+      max-width: 90vw;
+    }
+    .drama-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fca5a5;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
 
     /* ==================== v5.5 Mobile Landscape Full-Height Map Layout ==================== */
     @media (orientation: landscape) and (max-width: 1024px) {
@@ -644,6 +780,25 @@
       .inline-suggest-panel h3 { font-size: 14px; }
       .inline-suggest-hint { font-size: 11px; padding: 5px 8px; }
       .inline-suggest-panel select { padding: 7px 9px; font-size: 13px; }
+      .inline-accuse-panel {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 9px 12px;
+        gap: 5px;
+        justify-content: flex-start;
+      }
+      .inline-accuse-panel h3 { font-size: 14px; }
+      .inline-accuse-panel select { padding: 6px 8px; font-size: 12.5px; }
+      .inline-history-panel {
+        flex: 1;
+        min-height: 0;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .inline-history-list { max-height: none; }
+      .drama-art { width: 112px; height: 112px; }
+      .drama-accuser-tag { margin-bottom: 10px; font-size: 12px; }
       .side-panel {
         height: 100%;
         min-height: 0;
@@ -673,13 +828,22 @@
     <div style="font-size:17px; font-weight:900; letter-spacing:-0.3px;">🔔 내 차례입니다!</div>
     <div id="myTurnOverlaySub" style="font-size:12px; font-weight:700; opacity:0.88; margin-top:2px;">주사위를 굴리거나 이동을 선택하세요</div>
   </div>
+  <div id="accusationDramaOverlay" class="hidden">
+    <div class="drama-spotlight"></div>
+    <div id="dramaAccuserTag" class="drama-accuser-tag">⚖️ 최종 추리 선언!</div>
+    <div id="dramaStage" class="drama-stage">
+      <div id="dramaArt" class="drama-art"></div>
+      <div id="dramaLine" class="drama-line"></div>
+      <div id="dramaSub" class="drama-sub"></div>
+    </div>
+  </div>
 
   <!-- 1. HOME SCREEN -->
   <div id="homeScreen" class="center-wrap">
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.7 · 내 차례 알림 · 노트 보며 추리 · 추리 후 10초 자동 턴 종료</p>
+      <p>v5.8 · 최종추리 웅장 연출 · 노트 보며 최종추리 · 기록 맵자리 비교</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -803,6 +967,35 @@
           </div>
         </div>
 
+        <!-- Inline Final Accusation Panel (v5.8: replaces map so player can view Notebook side-by-side) -->
+        <div id="inlineAccusePanel" class="inline-accuse-panel hidden">
+          <h3>
+            <span>⚖️ 최종 추리 (최종 고발)</span>
+            <span style="font-size:11.5px; color:#fecaca;">🏛️ 대학본부</span>
+          </h3>
+          <p class="inline-suggest-hint" style="border-color:rgba(239,68,68,0.45);">
+            📝 오른쪽 <b>추리 노트</b>를 보며 신중히 선택하세요. 하나라도 틀리면 <b>즉시 탈락</b>합니다!
+          </p>
+          <div class="field-group"><label>범인 (용의자)</label><select id="selAccuseSuspect"></select></div>
+          <div class="field-group"><label>범행도구</label><select id="selAccuseWeapon"></select></div>
+          <div class="field-group"><label>범행장소</label><select id="selAccuseRoom"></select></div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button id="btnCancelAccuse" class="btn-ghost">맵으로 돌아가기</button>
+            <button id="btnSubmitAccuse" class="btn-red">⚖️ 최종 추리 선언!</button>
+          </div>
+        </div>
+
+        <!-- Inline Recent Suggestion & Disprove History Panel (v5.8: compare with Notebook) -->
+        <div id="inlineHistoryPanel" class="inline-history-panel hidden">
+          <div class="inline-history-header">
+            <span style="font-size:14px; font-weight:900; color:var(--accent);">🔍 최근 추리 & 반박 기록</span>
+            <button id="btnCloseHistoryPanel" class="btn-ghost" style="padding:5px 10px; font-size:12px;">🗺️ 맵으로 복귀</button>
+          </div>
+          <div id="inlineHistoryList" class="inline-history-list">
+            <div style="font-size:12.5px;color:var(--muted);">아직 진행된 추리가 없습니다.</div>
+          </div>
+        </div>
+
         <div id="boardViewport" class="board-viewport">
           <div id="boardScaleBox" class="board-scale-box">
             <div id="boardCanvas">
@@ -869,8 +1062,8 @@
         <div id="tab-notebook" class="tab-content hidden">
           <div class="recent-sug-box">
             <div class="recent-sug-title">
-              <span>🔍 최근 추리 & 반박 기록</span>
-              <span id="recentSugCount" style="font-size:11px;color:var(--muted);">0건</span>
+              <span>🔍 최근 추리 & 반박 기록 (<span id="recentSugCount">0</span>건)</span>
+              <button id="btnToggleHistoryOnMap" class="btn-ghost" style="padding:3px 8px; font-size:11px; color:var(--accent); border-color:rgba(56,189,248,0.5);">📌 맵 자리에 띄우기</button>
             </div>
             <div id="recentSugList" class="recent-sug-list">
               <div style="font-size:12px;color:var(--muted);">아직 진행된 추리가 없습니다.</div>
@@ -970,19 +1163,7 @@
     </div>
   </div>
 
-  <div id="modalAccuse" class="modal-backdrop hidden">
-    <div class="modal-box" style="border-color: var(--red);">
-      <h3 style="color:#f87171;">⚖️ 최종 고발 (주의!)</h3>
-      <p style="margin:0 0 14px; font-size:12.5px; color:var(--muted);">정답이면 즉시 승리하지만, 하나라도 틀리면 <b>즉시 탈락</b>합니다.</p>
-      <div class="field-group"><label>범인 (용의자)</label><select id="selAccuseSuspect"></select></div>
-      <div class="field-group"><label>범행도구</label><select id="selAccuseWeapon"></select></div>
-      <div class="field-group"><label>범행장소</label><select id="selAccuseRoom"></select></div>
-      <div class="btn-row" style="margin-top:16px;">
-        <button id="btnCancelAccuse" class="btn-ghost">취소</button>
-        <button id="btnSubmitAccuse" class="btn-red">최종 고발 제출</button>
-      </div>
-    </div>
-  </div>
+
 
   <div id="modalGameOver" class="modal-backdrop hidden">
     <div class="modal-box" style="border-color: var(--green); text-align:center;">
@@ -1057,6 +1238,19 @@
       const normalLead = [523.25, 0, 622.25, 0, 587.33, 0, 466.16, 493.88];
       const suggestBass = [110.00, 116.54, 110.00, 130.81, 110.00, 116.54, 146.83, 138.59];
       const suggestHigh = [440.00, 466.16, 0, 523.25, 440.00, 0, 622.25, 587.33];
+      // Grand Detective Climax BGM (D minor dramatic brass/timpani progression)
+      const accuseBass = [73.42, 73.42, 87.31, 82.41, 65.41, 65.41, 58.27, 82.41];
+      const accuseChord = [
+        [293.66, 349.23, 440.00],
+        [293.66, 349.23, 523.25],
+        [349.23, 440.00, 587.33],
+        [329.63, 415.30, 554.37],
+        [261.63, 329.63, 440.00],
+        [261.63, 349.23, 523.25],
+        [233.08, 293.66, 466.16],
+        [220.00, 329.63, 440.00]
+      ];
+      const accuseLead = [587.33, 659.25, 698.46, 880.00, 783.99, 698.46, 659.25, 880.00];
 
       function tick() {
         if (!enabled || currentMode === 'none') return;
@@ -1070,6 +1264,16 @@
           const h = suggestHigh[step % suggestHigh.length];
           playTone(b, 0.20, 'sawtooth', 0.08);
           if (h > 0) playTone(h, 0.18, 'triangle', 0.10);
+        } else if (currentMode === 'accuse') {
+          const idx = step % accuseBass.length;
+          const b = accuseBass[idx];
+          const chord = accuseChord[idx];
+          const l = accuseLead[idx];
+          // Deep timpani + brass chord + soaring climax lead
+          playTone(b, 0.44, 'sawtooth', 0.14);
+          playTone(b * 2, 0.38, 'triangle', 0.10);
+          chord.forEach(f => playTone(f, 0.42, 'triangle', 0.065));
+          playTone(l, 0.34, 'sawtooth', 0.075, 0.06);
         }
         step++;
       }
@@ -1081,7 +1285,8 @@
         step = 0;
         if (!enabled || mode === 'none') return;
         tick();
-        timerId = setInterval(tick, mode === 'suggest' ? 280 : 520);
+        const ms = mode === 'suggest' ? 280 : mode === 'accuse' ? 380 : 520;
+        timerId = setInterval(tick, ms);
       }
 
       function toggle() {
@@ -1140,6 +1345,13 @@
       function sfxMyTurn() {
         [587.33, 880.00].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.14, i * 0.11));
       }
+      function sfxDramaHit(isFinal = false) {
+        if (isFinal) {
+          [110, 146.83, 220, 293.66, 440, 587.33].forEach((f, i) => playTone(f, 0.65, 'sawtooth', 0.09, i * 0.03));
+        } else {
+          [98, 146.83, 293.66].forEach((f, i) => playTone(f, 0.42, 'sawtooth', 0.11, i * 0.02));
+        }
+      }
       function sfxSpecial() {
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.06, i * 0.08));
       }
@@ -1177,7 +1389,7 @@
         });
       });
 
-      return { setMode, toggle, sfxStep, sfxDice, sfxMyTurn, sfxSpecial, sfxWin, sfxAttack };
+      return { setMode, toggle, sfxStep, sfxDice, sfxMyTurn, sfxDramaHit, sfxSpecial, sfxWin, sfxAttack };
     })();
 
     // ==================== App State ====================
@@ -1194,7 +1406,8 @@
       extraTurn: false,
       pendingSpecialUid: null,
       currentReveal: null,
-      isSuggestPanelOpen: false,
+      leftPanelMode: 'board', // 'board' | 'suggest' | 'accuse' | 'history'
+      dramaTimers: [],
       lastNotifiedTurnSerial: -1,
       myTurnOverlayTimer: null,
       autoEndInterval: null,
@@ -1577,7 +1790,7 @@
       }
 
       // 2) Recent Suggestions inside Notebook Tab
-      $('recentSugCount').textContent = `${hist.length}건`;
+      $('recentSugCount').textContent = hist.length;
       const listEl = $('recentSugList');
       if (hist.length === 0) {
         listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">아직 진행된 추리가 없습니다.</div>`;
@@ -1603,6 +1816,34 @@
             </div>
           `;
         }).join('');
+      }
+      // Also mirror full history into #inlineHistoryList for side-by-side comparison
+      const inlineHistEl = $('inlineHistoryList');
+      if (inlineHistEl) {
+        if (hist.length === 0) {
+          inlineHistEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:24px 0;">아직 진행된 추리가 없습니다.</div>`;
+        } else {
+          inlineHistEl.innerHTML = hist.map(h => {
+            const s = DATA.SUSPECT_BY_ID[h.suspectId];
+            const w = DATA.WEAPON_BY_ID[h.weaponId];
+            const r = DATA.ROOM_BY_ID[h.roomId];
+            const passText = h.passedNames.length ? `패스: ${h.passedNames.map(escapeHtml).join(', ')}` : '패스 없음';
+            let resHtml = '';
+            if (h.status === 'DISPROVING') resHtml = `<span class="rs-disproved">⏳ ${escapeHtml(h.disproverName)}님 반박 중</span>`;
+            else if (h.status === 'DISPROVED') resHtml = `<span class="rs-disproved">🃏 반박: ${escapeHtml(h.disproverName)}</span>`;
+            else resHtml = `<span class="rs-none">❗ 반박 없음</span>`;
+            return `
+              <div class="rs-card" style="padding:9px 11px;">
+                <div class="rs-top">
+                  <b>🔍 ${escapeHtml(h.suggesterName)}의 추리</b>
+                  <span style="color:var(--muted);font-size:11px;">${h.time}</span>
+                </div>
+                <div class="rs-combo" style="font-size:13px; margin:3px 0;">👤 ${s.name} &nbsp;·&nbsp; ${w.icon} ${w.name} &nbsp;·&nbsp; 🏛️ ${r.name}</div>
+                <div class="rs-result">${resHtml} &nbsp;|&nbsp; ${passText}</div>
+              </div>
+            `;
+          }).join('');
+        }
       }
     }
 
@@ -1663,6 +1904,7 @@
       SUGGESTION: '🔍 추리 진행 중',
       DISPROVING: '✋ 반박 카드 대기',
       TURN_END: '턴 마무리',
+      ACCUSING: '⚖️ 최종 추리 선언 중!',
       GAME_OVER: '게임 종료'
     };
 
@@ -1742,7 +1984,9 @@
       const hasNewMove = !!(room.lastMove && room.lastMove.id !== state.lastAnimatedMoveId && room.lastMove.path && room.lastMove.path.length > 0);
       const isWalking = hasNewMove || !!state.animatingSuspectId;
 
-      if (isWalking) {
+      if (room.phase === 'ACCUSING') {
+        SoundEngine.setMode('accuse');
+      } else if (isWalking) {
         SoundEngine.setMode('normal');
       } else if (room.phase === 'SUGGESTION' || room.phase === 'DISPROVING') {
         SoundEngine.setMode('suggest');
@@ -1764,9 +2008,12 @@
         showMyTurnAlert(me.wasSummoned ? '방에 소환되었습니다! 주사위 또는 바로 추리가 가능합니다.' : '주사위를 굴리거나 이동을 선택하세요');
       }
 
-      // 추리 단계가 끝나면 인라인 추리 패널 자동 닫기
-      if (state.isSuggestPanelOpen && (!isMyTurn() || room.phase !== 'SUGGESTION')) {
-        closeSuggestPanel(false);
+      // 추리/최종추리 단계가 끝나면 인라인 패널 자동 닫기
+      if (state.leftPanelMode === 'suggest' && (!isMyTurn() || room.phase !== 'SUGGESTION')) {
+        setLeftPanelMode('board', false);
+      }
+      if (state.leftPanelMode === 'accuse' && (!isMyTurn() || !['TURN_START', 'MOVING', 'SUGGESTION', 'TURN_END'].includes(room.phase))) {
+        setLeftPanelMode('board', false);
       }
 
       const curP = room.players[room.currentTurnIndex];
@@ -1804,7 +2051,9 @@
       const stack = document.createElement('div');
       stack.className = 'btn-stack';
 
-      if (isWalking) {
+      if (room.phase === 'ACCUSING') {
+        stack.innerHTML = `<div style="font-size:13px;color:#fca5a5;text-align:center;font-weight:800;">⚖️ 최종 추리가 진행 중입니다...</div>`;
+      } else if (isWalking) {
         stack.innerHTML = `<div style="font-size:13px;color:var(--accent);text-align:center;font-weight:700;">👣 이동 중입니다... 도착 후 다음 단계가 시작됩니다.</div>`;
       } else if (me.eliminated && room.phase !== 'GAME_OVER') {
         stack.innerHTML = `<div style="font-size:13px;color:#f87171;text-align:center;">❌ 최종 고발에 실패해 탈락했습니다. 다른 플레이어의 추리에 반박만 참여합니다.</div>`;
@@ -1887,7 +2136,7 @@
           btnAcc.style.marginTop = '4px';
           btnAcc.disabled = !inHQ;
           btnAcc.textContent = inHQ ? '⚖️ 최종 고발하기 (대학본부)' : '⚖️ 최종 고발 (대학본부 입장 필요)';
-          btnAcc.onclick = () => $('modalAccuse').classList.remove('hidden');
+          btnAcc.onclick = () => openAccusePanel();
           stack.appendChild(btnAcc);
         }
       }
@@ -2099,21 +2348,161 @@
       state.myTurnOverlayTimer = setTimeout(() => $('myTurnOverlay').classList.add('hidden'), 2800);
     }
 
-    function openSuggestModal(curRoom) {
-      state.isSuggestPanelOpen = true;
-      $('suggestRoomText').textContent = `🏛️ ${curRoom.name}`;
-      $('inlineSuggestPanel').classList.remove('hidden');
-      $('boardViewport').classList.add('hidden');
-      switchSideTab('notebook');
+    function setLeftPanelMode(mode, switchTabToControl = false) {
+      state.leftPanelMode = mode;
+      $('boardViewport').classList.toggle('hidden', mode !== 'board');
+      $('inlineSuggestPanel').classList.toggle('hidden', mode !== 'suggest');
+      $('inlineAccusePanel').classList.toggle('hidden', mode !== 'accuse');
+      $('inlineHistoryPanel').classList.toggle('hidden', mode !== 'history');
+
+      const toggleBtn = $('btnToggleHistoryOnMap');
+      if (toggleBtn) {
+        toggleBtn.textContent = mode === 'history' ? '🗺️ 맵으로 복귀' : '📌 맵 자리에 띄우기';
+      }
+
+      if (mode === 'suggest' || mode === 'accuse') {
+        switchSideTab('notebook');
+      } else if (mode === 'board') {
+        if (switchTabToControl) switchSideTab('control');
+        requestAnimationFrame(updateBoardScale);
+      }
     }
 
-    function closeSuggestPanel(switchToControl = false) {
-      if (!state.isSuggestPanelOpen) return;
-      state.isSuggestPanelOpen = false;
-      $('inlineSuggestPanel').classList.add('hidden');
-      $('boardViewport').classList.remove('hidden');
-      if (switchToControl) switchSideTab('control');
-      requestAnimationFrame(updateBoardScale);
+    function openSuggestModal(curRoom) {
+      $('suggestRoomText').textContent = `🏛️ ${curRoom.name}`;
+      setLeftPanelMode('suggest', false);
+    }
+
+    function openAccusePanel() {
+      setLeftPanelMode('accuse', false);
+    }
+
+    function hasBatchim(word) {
+      if (!word) return false;
+      const code = word.charCodeAt(word.length - 1);
+      if (code < 0xAC00 || code > 0xD7A3) return false;
+      return (code - 0xAC00) % 28 !== 0;
+    }
+    function josaIGa(word) {
+      return hasBatchim(word) ? '이' : '가';
+    }
+    function josaEuro(word) {
+      if (!word) return '로';
+      const code = word.charCodeAt(word.length - 1);
+      if (code < 0xAC00 || code > 0xD7A3) return '로';
+      const jong = (code - 0xAC00) % 28;
+      // 받침 없거나 ㄹ 받침(8)이면 '로', 그 외에는 '으로'
+      return (jong === 0 || jong === 8) ? '로' : '으로';
+    }
+
+    function buildSuspectArt(s) {
+      return `
+        <svg viewBox="0 0 140 140" width="140" height="140">
+          <defs>
+            <radialGradient id="sg" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="${s.color}" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
+            </radialGradient>
+          </defs>
+          <circle cx="70" cy="70" r="64" fill="url(#sg)" stroke="#fde68a" stroke-width="4"/>
+          <circle cx="70" cy="52" r="22" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
+          <path d="M32 114 C36 86, 104 86, 108 114" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
+          <rect x="40" y="31" width="60" height="7" rx="3.5" fill="#1e293b" stroke="#fde68a" stroke-width="1.5"/>
+          <path d="M50 31 L56 14 L84 14 L90 31 Z" fill="#1e293b" stroke="#fde68a" stroke-width="1.5"/>
+          <text x="70" y="60" text-anchor="middle" fill="${s.color === '#f8fafc' ? '#38bdf8' : s.color}" font-size="22" font-weight="900">${s.short}</text>
+        </svg>
+      `;
+    }
+
+    function buildWeaponArt(w) {
+      return `
+        <svg viewBox="0 0 140 140" width="140" height="140">
+          <polygon points="70,6 126,38 126,102 70,134 14,102 14,38" fill="#1e1b4b" stroke="#ef4444" stroke-width="4"/>
+          <circle cx="70" cy="70" r="46" fill="rgba(239,68,68,0.18)" stroke="#fde68a" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="70" y="88" text-anchor="middle" font-size="60">${w.icon}</text>
+        </svg>
+      `;
+    }
+
+    function buildRoomArt(r) {
+      return `
+        <svg viewBox="0 0 140 140" width="140" height="140">
+          <rect x="8" y="8" width="124" height="124" rx="22" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/>
+          <circle cx="104" cy="34" r="13" fill="#fef08a" opacity="0.85"/>
+          <polygon points="22,64 70,30 118,64" fill="#334155" stroke="#e2e8f0" stroke-width="2.5"/>
+          <rect x="30" y="64" width="80" height="48" fill="#1e293b" stroke="#e2e8f0" stroke-width="2.5"/>
+          <rect x="42" y="74" width="14" height="14" rx="2" fill="#fde68a"/>
+          <rect x="84" y="74" width="14" height="14" rx="2" fill="#fde68a"/>
+          <rect x="61" y="84" width="18" height="28" rx="2" fill="#ef4444"/>
+          <line x1="16" y1="112" x2="124" y2="112" stroke="#f59e0b" stroke-width="3"/>
+        </svg>
+      `;
+    }
+
+    function playAccusationDrama({ accuserName, suspectId, weaponId, roomId }) {
+      state.dramaTimers.forEach(t => clearTimeout(t));
+      state.dramaTimers = [];
+
+      const s = DATA.SUSPECT_BY_ID[suspectId];
+      const w = DATA.WEAPON_BY_ID[weaponId];
+      const r = DATA.ROOM_BY_ID[roomId];
+      if (!s || !w || !r) return;
+
+      SoundEngine.setMode('accuse');
+      $('dramaAccuserTag').textContent = `⚖️ ${accuserName}님의 최종 추리!`;
+      const ov = $('accusationDramaOverlay');
+      const stage = $('dramaStage');
+      ov.classList.remove('hidden');
+
+      const steps = [
+        {
+          at: 0,
+          art: buildSuspectArt(s),
+          line: `${s.name}${josaIGa(s.name)}!`,
+          sub: 'THE SUSPECT · 범인 지목',
+          isFinal: false
+        },
+        {
+          at: 2300,
+          art: buildWeaponArt(w),
+          line: `${w.name}${josaEuro(w.name)}!`,
+          sub: 'THE WEAPON · 범행 도구',
+          isFinal: false
+        },
+        {
+          at: 4600,
+          art: buildRoomArt(r),
+          line: `${r.name}에서 살인을 저질렀다!`,
+          sub: 'THE CRIME SCENE · 범행 장소',
+          isFinal: true
+        }
+      ];
+
+      steps.forEach((st, i) => {
+        const showT = setTimeout(() => {
+          stage.classList.remove('visible', 'fading');
+          $('dramaArt').innerHTML = st.art;
+          $('dramaLine').textContent = st.line;
+          $('dramaSub').textContent = st.sub;
+          void stage.offsetWidth; // trigger reflow for smooth animation
+          stage.classList.add('visible');
+          SoundEngine.sfxDramaHit(st.isFinal);
+        }, st.at);
+        state.dramaTimers.push(showT);
+
+        const fadeOutAt = i < 2 ? st.at + 1850 : st.at + 2350;
+        const hideT = setTimeout(() => {
+          stage.classList.remove('visible');
+          stage.classList.add('fading');
+        }, fadeOutAt);
+        state.dramaTimers.push(hideT);
+      });
+
+      const finishT = setTimeout(() => {
+        ov.classList.add('hidden');
+        stage.classList.remove('visible', 'fading');
+      }, 7300);
+      state.dramaTimers.push(finishT);
     }
 
     function syncAutoEndCountdown() {
@@ -2186,6 +2575,10 @@
         return `<div style="font-size:17px;font-weight:900;color:#fef08a;">${c.icon ? c.icon + ' ' : '👤 '}${c.name}</div>`;
       }).join('');
       $('modalHqCards').classList.remove('hidden');
+    });
+    socket.on('room:accusationDrama', (payload) => {
+      setLeftPanelMode('board', false);
+      playAccusationDrama(payload);
     });
     socket.on('room:culpritAttack', ({ count, victimName, isWarning7, isEliminated8, source }) => {
       SoundEngine.sfxAttack(count);
@@ -2315,11 +2708,16 @@
     });
 
     $('myTurnOverlay').onclick = () => $('myTurnOverlay').classList.add('hidden');
-    $('btnCancelSuggest').onclick = () => closeSuggestPanel(true);
+    $('btnCancelSuggest').onclick = () => setLeftPanelMode('board', true);
     $('btnSubmitSuggest').onclick = () => {
-      closeSuggestPanel(true);
+      setLeftPanelMode('board', true);
       socket.emit('turn:suggest', { suspectId: $('selSuggestSuspect').value, weaponId: $('selSuggestWeapon').value });
     };
+    $('btnToggleHistoryOnMap').onclick = () => {
+      if (state.leftPanelMode === 'history') setLeftPanelMode('board', false);
+      else setLeftPanelMode('history', false);
+    };
+    $('btnCloseHistoryPanel').onclick = () => setLeftPanelMode('board', false);
     $('btnMarkRevealO').onclick = () => {
       if (state.currentReveal) markRevealInNotebook(state.currentReveal);
       $('modalReveal').classList.add('hidden');
@@ -2338,9 +2736,9 @@
       $('modalSpy').classList.add('hidden');
       socket.emit('special:use', { uid: state.pendingSpecialUid, targetPlayerId: $('selSpyTarget').value });
     };
-    $('btnCancelAccuse').onclick = () => $('modalAccuse').classList.add('hidden');
+    $('btnCancelAccuse').onclick = () => setLeftPanelMode('board', true);
     $('btnSubmitAccuse').onclick = () => {
-      $('modalAccuse').classList.add('hidden');
+      setLeftPanelMode('board', true);
       socket.emit('turn:accuse', {
         suspectId: $('selAccuseSuspect').value, weaponId: $('selAccuseWeapon').value, roomId: $('selAccuseRoom').value
       });
