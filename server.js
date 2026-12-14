@@ -180,8 +180,10 @@ function buildPublicState(room) {
     reachableRooms: room.reachableRooms,
     hqExtraCount: (room.hqExtraCards || []).length,
     attackCount: room.attackCount || 0,
+    gameSerial: room.gameSerial || 1,
     roundNumber: room.roundNumber || 1,
     turnSerial: room.turnSerial || 0,
+    serverNow: Date.now(),
     autoEndAt: room.autoEndAt || null,
     summonRewardGivenThisRound: !!room.summonRewardGivenThisRound,
     pendingSuggestion: room.pendingSuggestion
@@ -254,11 +256,12 @@ function clearAutoEndTimer(room) {
   room.autoEndAt = null;
 }
 
-function scheduleAutoEndTurn(room, seconds = 10) {
+function scheduleAutoEndTurn(room, seconds = 10, reason = '추리 후') {
   clearAutoEndTimer(room);
   const cur = room.players[room.currentTurnIndex];
   if (!cur || cur.isBot) return;
-  room.autoEndAt = Date.now() + seconds * 1000;
+  const ms = Math.max(1000, Math.round(seconds * 1000));
+  room.autoEndAt = Date.now() + ms;
   const expectedTurnIdx = room.currentTurnIndex;
   const expectedPlayerId = cur.id;
   room.autoEndTimer = setTimeout(() => {
@@ -268,9 +271,9 @@ function scheduleAutoEndTurn(room, seconds = 10) {
     if (room.players[room.currentTurnIndex]?.id !== expectedPlayerId) return;
     room.autoEndTimer = null;
     room.autoEndAt = null;
-    addLog(room, `⏱️ 추리 후 ${seconds}초가 지나 ${cur.nickname}님의 차례가 자동으로 종료되었습니다.`, 'muted');
+    addLog(room, `⏱️ ${reason} 시간이 지나 ${cur.nickname}님의 차례가 자동으로 종료되었습니다.`, 'muted');
     advanceTurn(room);
-  }, seconds * 1000);
+  }, ms);
 }
 
 function advanceTurn(room) {
@@ -320,6 +323,7 @@ function advanceTurn(room) {
   room.reachableTiles = [];
   room.reachableRooms = [];
   room.pendingSuggestion = null;
+  room.lastMove = null;
 
   const nextP = room.players[nextIdx];
   addLog(room, `👉 ${nextP.nickname} (${DATA.SUSPECT_BY_ID[nextP.suspectId].name})님의 차례입니다.`, 'turn');
@@ -335,6 +339,7 @@ function handleSuggestion(room, player, suspectId, weaponId) {
   const prevSuspectPos = room.tokens[suspectId];
   const wasAlreadyInRoom = !!(prevSuspectPos && prevSuspectPos.roomId === roomId);
 
+  room.lastMove = null;
   room.tokens[suspectId] = { x: null, y: null, roomId };
   room.weapons[weaponId] = roomId;
 
@@ -447,6 +452,7 @@ function handleDisprove(room, disprover, cardId) {
     const revealEntry = {
       id: Date.now() + Math.random(),
       time: nowTime(),
+      fromPlayerId: disprover.id,
       fromNickname: disprover.nickname,
       fromSuspectId: disprover.suspectId,
       cardId,
@@ -473,6 +479,7 @@ function handleDisprove(room, disprover, cardId) {
       const peekEntry = {
         id: Date.now() + Math.random(),
         time: nowTime(),
+        fromPlayerId: disprover.id,
         fromNickname: disprover.nickname,
         fromSuspectId: disprover.suspectId,
         cardId,
@@ -665,7 +672,7 @@ io.on('connection', (socket) => {
     const room = {
       code, phase: 'LOBBY', hostId: player.id, options: { publicExtraCards: true },
       players: [player], tokens: createInitialTokens(), weapons: createInitialWeapons(),
-      specialDeck: createSpecialDeck(8), attackCount: 0, roundNumber: 1, turnSerial: 0, autoEndTimer: null, autoEndAt: null, accuseDramaTimer: null, isAccusing: false, roundVisited: [], summonRewardGivenThisRound: false, solution: null, hqExtraCards: [],
+      specialDeck: createSpecialDeck(8), attackCount: 0, gameSerial: 0, roundNumber: 1, turnSerial: 0, autoEndTimer: null, autoEndAt: null, accuseDramaTimer: null, isAccusing: false, roundVisited: [], summonRewardGivenThisRound: false, solution: null, hqExtraCards: [],
       currentTurnIndex: 0, dice: null, reachableTiles: [], reachableRooms: [],
       pendingSuggestion: null, suggestionHistory: [], lastMove: null, winnerId: null, logs: []
     };
@@ -803,6 +810,7 @@ io.on('connection', (socket) => {
     room.attackCount = 0;
     clearAutoEndTimer(room);
     clearAccuseTimer(room);
+    room.gameSerial = (room.gameSerial || 0) + 1;
     room.roundNumber = 1;
     room.turnSerial = 1;
     room.roundVisited = [room.players[0].id];
@@ -857,7 +865,12 @@ io.on('connection', (socket) => {
       return;
     }
 
-    room.phase = (res.reachableTiles.length === 0 && res.reachableRooms.length === 0) ? 'TURN_END' : 'MOVING';
+    if (res.reachableTiles.length === 0 && res.reachableRooms.length === 0) {
+      room.phase = 'TURN_END';
+      scheduleAutoEndTurn(room, 10, '이동할 칸이 없어');
+    } else {
+      room.phase = 'MOVING';
+    }
     broadcastRoom(room);
   });
 
@@ -924,7 +937,7 @@ io.on('connection', (socket) => {
       const pickedCardId = target.hand[Math.floor(Math.random() * target.hand.length)];
       const spyEntry = {
         id: Date.now() + Math.random(), time: nowTime(),
-        fromNickname: target.nickname, fromSuspectId: target.suspectId,
+        fromPlayerId: target.id, fromNickname: target.nickname, fromSuspectId: target.suspectId,
         cardId: pickedCardId, cardName: DATA.CARD_BY_ID[pickedCardId].name, viaSpy: true
       };
       player.reveals.unshift(spyEntry);
@@ -1001,6 +1014,8 @@ io.on('connection', (socket) => {
         advanceTurn(room);
         return;
       }
+      const walkSec = movePath ? Math.ceil(movePath.length * 0.25) : 0;
+      scheduleAutoEndTurn(room, 10 + walkSec, '이동 후');
       broadcastRoom(room);
     }
   });
@@ -1021,6 +1036,7 @@ io.on('connection', (socket) => {
     if (room.phase !== 'SUGGESTION' || room.players[room.currentTurnIndex]?.id !== player.id) return;
     room.phase = 'TURN_END';
     addLog(room, `⏭️ ${player.nickname}님이 추리를 건너뛰었습니다.`, 'muted');
+    scheduleAutoEndTurn(room, 10, '추리 건너뛰기 후');
     broadcastRoom(room);
   });
 
@@ -1091,5 +1107,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🏛️ 한림대학교 클루(CLUE) v5.8 서버 실행됨 (Port ${PORT})`);
+  console.log(`🏛️ 한림대학교 클루(CLUE) v6.0 서버 실행됨 (Port ${PORT})`);
 });
