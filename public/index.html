@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>한림대학교 클루(CLUE) v5.4 - 실시간 멀티플레이</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="한림대 클루" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>한림대학교 클루(CLUE) v5.5 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -127,43 +132,7 @@
     @media (max-width: 960px) and (orientation: portrait) {
       .game-layout { grid-template-columns: 1fr; padding: 8px; gap: 10px; }
     }
-    /* Mobile & Small-Tablet Landscape: Left Map + Right Controls/Notebook/Cards */
-    @media (orientation: landscape) and (max-width: 1024px) {
-      #gameScreen {
-        height: 100vh;
-        height: 100dvh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .game-topbar {
-        padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
-        gap: 6px;
-        flex-shrink: 0;
-      }
-      .topbar-code { padding: 2px 7px; font-size: 12px; }
-      #topMyInfo { font-size: 12px !important; }
-      .zoom-btn { padding: 3px 7px; font-size: 11px; }
-      .game-layout {
-        flex: 1;
-        min-height: 0;
-        width: 100%;
-        max-width: none;
-        display: grid;
-        grid-template-columns: minmax(240px, 1fr) minmax(270px, 47%);
-        gap: 8px;
-        padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
-        align-items: stretch;
-        overflow: hidden;
-      }
-      .board-column {
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        height: 100%;
-        overflow: hidden;
-      }
-      .turn-banner {
+    .turn-banner {
         padding: 5px 10px;
         margin-bottom: 5px;
         border-radius: 10px;
@@ -257,7 +226,7 @@
       border: 1px solid var(--border); border-radius: 14px; padding: 6px;
       display: flex; justify-content: center; -webkit-overflow-scrolling: touch;
     }
-    .board-scale-box { position: relative; flex-shrink: 0; }
+    .board-scale-box { position: relative; flex-shrink: 0; margin: auto; }
     #boardCanvas {
       position: relative; width: 748px; height: 778px; padding: 14px;
       background: #15803d; border-radius: 10px;
@@ -574,6 +543,109 @@
     .field-group { margin-bottom: 12px; }
     .field-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
     .field-group select { width: 100%; }
+
+    /* ==================== v5.5 Mobile Landscape Full-Height Map Layout ==================== */
+    @media (orientation: landscape) and (max-width: 1024px) {
+      html, body {
+        height: 100%;
+        overflow: hidden;
+      }
+      #gameScreen {
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .game-topbar {
+        padding: 3px max(8px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
+        gap: 6px;
+        flex-shrink: 0;
+        min-height: 32px;
+      }
+      .topbar-code { padding: 2px 6px; font-size: 11px; }
+      #topMyInfo { font-size: 11.5px !important; }
+      #topLandscapeTurn {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, 0.16);
+        color: #fde68a;
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        max-width: 240px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .zoom-btn { padding: 3px 6px; font-size: 11px; }
+      .game-layout {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: none;
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) minmax(260px, 46%);
+        gap: 6px;
+        padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+        align-items: stretch;
+        overflow: hidden;
+      }
+      .board-column {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      /* Hide bulky turnBanner & legend above/below board so the map gets 100% of vertical height */
+      .turn-banner { display: none !important; }
+      .board-legend { display: none !important; }
+      .live-suggest-banner {
+        padding: 5px 8px;
+        margin-bottom: 4px;
+        border-radius: 9px;
+        flex-shrink: 0;
+      }
+      .live-suggest-header { font-size: 11px; margin-bottom: 3px; }
+      .live-suggest-cards { gap: 4px; margin-bottom: 3px; }
+      .ls-pill { padding: 3px 4px; font-size: 10.5px; }
+      .ls-pill small { display: none; }
+      .live-suggest-footer { font-size: 10.5px; }
+      .board-viewport {
+        flex: 1;
+        min-height: 0;
+        padding: 3px;
+        border-radius: 10px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+        overflow: auto;
+      }
+      .side-panel {
+        height: 100%;
+        min-height: 0;
+        border-radius: 12px;
+      }
+      .tab-bar { flex-shrink: 0; }
+      .tab-btn { padding: 7px 4px; font-size: 11.5px; }
+      .tab-content {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 8px 10px;
+      }
+      .action-box { padding: 9px; margin-bottom: 8px; }
+      .dice-display { margin-bottom: 7px; font-size: 17px; }
+      .die-cube { width: 34px; height: 34px; }
+      .notebook-wrap { max-height: none; overflow: visible; }
+      .recent-sug-list { max-height: 100px; }
+      .log-list { max-height: 140px; }
+    }
   </style>
 </head>
 <body>
@@ -584,7 +656,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.4 · 모바일 가로 화면 분할(맵+노트) · 반박 바로 O 표시</p>
+      <p>v5.5 · 가로모드 맵 최대화 · 아이폰 사운드/전체화면 개선</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -666,6 +738,7 @@
       <div class="topbar-left">
         <span id="topRoomCode" class="topbar-code" title="클릭해서 복사">------</span>
         <span id="topMyInfo" style="font-size:13px; font-weight:700;"></span>
+        <span id="topLandscapeTurn" class="hidden"></span>
       </div>
       <div class="topbar-controls">
         <button class="zoom-btn bgm-btn active" id="btnBgmToggle">🔊 BGM</button>
@@ -908,12 +981,31 @@
       let timerId = null;
       let step = 0;
 
+      let unlocked = false;
       function ensureCtx() {
+        try {
+          // iOS 17+ Safari: allow Web Audio playback even when hardware silent switch is ON
+          if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch {}
         if (!ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) ctx = new AC();
         }
-        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (ctx && ctx.state !== 'running') {
+          ctx.resume().catch(() => {});
+        }
+        if (ctx && !unlocked) {
+          try {
+            const buf = ctx.createBuffer(1, 1, 22050);
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(ctx.destination);
+            src.start(0);
+            unlocked = true;
+          } catch {}
+        }
         return ctx;
       }
 
@@ -1035,13 +1127,25 @@
         }
       }
 
-      ['touchstart', 'click'].forEach(ev => {
+      ['touchstart', 'touchend', 'pointerdown', 'click'].forEach(ev => {
         window.addEventListener(ev, () => {
           ensureCtx();
           if (enabled && currentMode !== 'none' && !timerId) {
             const m = currentMode; currentMode = 'none'; setMode(m);
           }
         }, { once: false, passive: true });
+      });
+      ['orientationchange', 'visibilitychange', 'focus'].forEach(ev => {
+        window.addEventListener(ev, () => {
+          if (document.visibilityState !== 'hidden' && enabled) {
+            setTimeout(() => {
+              ensureCtx();
+              if (currentMode !== 'none' && !timerId) {
+                const m = currentMode; currentMode = 'none'; setMode(m);
+              }
+            }, 220);
+          }
+        });
       });
 
       return { setMode, toggle, sfxStep, sfxDice, sfxSpecial, sfxWin, sfxAttack };
@@ -1135,7 +1239,7 @@
       $('zoomPct').textContent = `${Math.round(scale * 100)}%`;
     }
     const resizeObs = new ResizeObserver(() => updateBoardScale());
-    window.addEventListener('orientationchange', () => setTimeout(updateBoardScale, 180));
+    window.addEventListener('orientationchange', () => { setTimeout(updateBoardScale, 180); setTimeout(updateBoardScale, 450); });
     window.addEventListener('resize', () => requestAnimationFrame(updateBoardScale));
 
     const cellElements = [];
@@ -1633,6 +1737,7 @@
       $('turnTitle').textContent = curP ? `${curP.nickname} (${curS.name})의 차례` : '-';
       $('turnSub').textContent = isWalking ? '이동 중...' : `${room.roundNumber || 1}턴 · 위치: ${locText} · 소환보너스 ${room.summonRewardGivenThisRound ? '사용됨' : '가능'}`;
       $('turnPhaseBadge').textContent = isWalking ? '👣 이동 중' : (PHASE_LABEL[room.phase] || room.phase);
+      $('topLandscapeTurn').textContent = curP ? `${curP.nickname} · ${isWalking ? '이동 중' : (PHASE_LABEL[room.phase] || room.phase)}` : '-';
 
       const box = $('actionBox');
       box.innerHTML = '';
