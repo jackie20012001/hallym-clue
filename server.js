@@ -238,6 +238,14 @@ function emitPrivateData(room, player) {
   }
 }
 
+function clearAccuseTimer(room) {
+  if (room.accuseDramaTimer) {
+    clearTimeout(room.accuseDramaTimer);
+    room.accuseDramaTimer = null;
+  }
+  room.isAccusing = false;
+}
+
 function clearAutoEndTimer(room) {
   if (room.autoEndTimer) {
     clearTimeout(room.autoEndTimer);
@@ -489,29 +497,53 @@ function handleDisprove(room, disprover, cardId) {
 }
 
 function handleAccusation(room, player, suspectId, weaponId, roomId) {
+  if (room.isAccusing) return;
   clearAutoEndTimer(room);
+  clearAccuseTimer(room);
+
+  room.isAccusing = true;
+  room.phase = 'ACCUSING';
+
   const sName = DATA.SUSPECT_BY_ID[suspectId].name;
   const wName = DATA.WEAPON_BY_ID[weaponId].name;
   const rName = DATA.ROOM_BY_ID[roomId].name;
 
-  addLog(room, `⚖️ ${player.nickname}님의 대학본부 최종 고발: [${sName} / ${wName} / ${rName}]`, 'alert');
+  addLog(room, `⚖️ ${player.nickname}님이 대학본부에서 최종 추리를 선언합니다!`, 'alert');
+  broadcastRoom(room);
 
-  const sol = room.solution;
-  if (sol.suspectId === suspectId && sol.weaponId === weaponId && sol.roomId === roomId) {
-    room.phase = 'GAME_OVER';
-    room.winnerId = player.id;
-    addLog(room, `🎉 정답입니다! ${player.nickname}님이 사건을 해결하고 승리했습니다!`, 'win');
-    broadcastRoom(room);
-  } else {
-    player.eliminated = true;
-    player.extraTurn = false;
-    addLog(room, `❌ 오답입니다! ${player.nickname}님은 탈락했습니다. (앞으로 반박에만 참여합니다)`, 'alert');
-    advanceTurn(room);
-  }
+  io.to(room.code).emit('room:accusationDrama', {
+    accuserId: player.id,
+    accuserName: player.nickname,
+    suspectId,
+    weaponId,
+    roomId
+  });
+
+  room.accuseDramaTimer = setTimeout(() => {
+    if (!rooms.has(room.code)) return;
+    if (room.phase !== 'ACCUSING') return;
+    room.accuseDramaTimer = null;
+    room.isAccusing = false;
+
+    addLog(room, `⚖️ ${player.nickname}님의 최종 추리 결과: [${sName} / ${wName} / ${rName}]`, 'alert');
+
+    const sol = room.solution;
+    if (sol && sol.suspectId === suspectId && sol.weaponId === weaponId && sol.roomId === roomId) {
+      room.phase = 'GAME_OVER';
+      room.winnerId = player.id;
+      addLog(room, `🎉 정답입니다! ${player.nickname}님이 사건을 해결하고 승리했습니다!`, 'win');
+      broadcastRoom(room);
+    } else {
+      player.eliminated = true;
+      player.extraTurn = false;
+      addLog(room, `❌ 오답입니다! ${player.nickname}님은 탈락했습니다. (앞으로 반박에만 참여합니다)`, 'alert');
+      advanceTurn(room);
+    }
+  }, 7400);
 }
 
 function scheduleBotIfNeeded(room) {
-  if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER' || room.phase === 'DISPROVING') return;
+  if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER' || room.phase === 'DISPROVING' || room.phase === 'ACCUSING') return;
   const cur = room.players[room.currentTurnIndex];
   if (!cur || !cur.isBot || cur.eliminated) return;
 
@@ -633,7 +665,7 @@ io.on('connection', (socket) => {
     const room = {
       code, phase: 'LOBBY', hostId: player.id, options: { publicExtraCards: true },
       players: [player], tokens: createInitialTokens(), weapons: createInitialWeapons(),
-      specialDeck: createSpecialDeck(8), attackCount: 0, roundNumber: 1, turnSerial: 0, autoEndTimer: null, autoEndAt: null, roundVisited: [], summonRewardGivenThisRound: false, solution: null, hqExtraCards: [],
+      specialDeck: createSpecialDeck(8), attackCount: 0, roundNumber: 1, turnSerial: 0, autoEndTimer: null, autoEndAt: null, accuseDramaTimer: null, isAccusing: false, roundVisited: [], summonRewardGivenThisRound: false, solution: null, hqExtraCards: [],
       currentTurnIndex: 0, dice: null, reachableTiles: [], reachableRooms: [],
       pendingSuggestion: null, suggestionHistory: [], lastMove: null, winnerId: null, logs: []
     };
@@ -770,6 +802,7 @@ io.on('connection', (socket) => {
 
     room.attackCount = 0;
     clearAutoEndTimer(room);
+    clearAccuseTimer(room);
     room.roundNumber = 1;
     room.turnSerial = 1;
     room.roundVisited = [room.players[0].id];
@@ -832,7 +865,7 @@ io.on('connection', (socket) => {
     const ctx = getContext();
     if (!ctx) return;
     const { room, player } = ctx;
-    if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER' || player.eliminated) return;
+    if (room.phase === 'LOBBY' || room.phase === 'GAME_OVER' || room.phase === 'ACCUSING' || player.eliminated) return;
 
     const idx = player.specialCards.findIndex(c => c.uid === uid);
     if (idx === -1) return;
@@ -1024,6 +1057,7 @@ io.on('connection', (socket) => {
     const { room } = ctx;
     room.phase = 'LOBBY';
     clearAutoEndTimer(room);
+    clearAccuseTimer(room);
     room.attackCount = 0; room.roundNumber = 1; room.turnSerial = 0; room.roundVisited = []; room.summonRewardGivenThisRound = false; room.solution = null; room.hqExtraCards = []; room.dice = null;
     room.reachableTiles = []; room.reachableRooms = [];
     room.pendingSuggestion = null; room.suggestionHistory = []; room.lastMove = null; room.winnerId = null;
@@ -1057,5 +1091,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🏛️ 한림대학교 클루(CLUE) v5.7 서버 실행됨 (Port ${PORT})`);
+  console.log(`🏛️ 한림대학교 클루(CLUE) v5.8 서버 실행됨 (Port ${PORT})`);
 });
