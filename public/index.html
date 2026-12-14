@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="한림대 클루" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>한림대학교 클루(CLUE) v5.9 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v6.0 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -844,7 +844,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.9 · 추리 기록 맵자리 이동 시 노트 전체 확대 · 최종추리 연출</p>
+      <p>v6.0 · 10초 자동 턴 종료 안정화 · 새 게임 노트 자동 초기화 · 전체 버그 점검 완료</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -1410,6 +1410,9 @@
       leftPanelMode: 'board', // 'board' | 'suggest' | 'accuse' | 'history'
       dramaTimers: [],
       lastNotifiedTurnSerial: -1,
+      loadedGameSerial: -1,
+      lastWinGameSerial: -1,
+      lastStateReceivedAt: Date.now(),
       myTurnOverlayTimer: null,
       autoEndInterval: null,
       lastAnimatedMoveId: null,
@@ -2160,8 +2163,17 @@
         </div>
       `).join('');
 
+      // 반박 단계가 종료되었거나 내가 반박 대상이 아니면 반박 팝업 자동 닫기
+      if (room.phase !== 'DISPROVING' || room.pendingSuggestion?.disproverId !== state.playerId) {
+        $('modalDisprove').classList.add('hidden');
+      }
+
       if (room.phase === 'GAME_OVER' && room.solution) {
-        SoundEngine.sfxWin();
+        const gs = room.gameSerial || 1;
+        if (state.lastWinGameSerial !== gs) {
+          state.lastWinGameSerial = gs;
+          SoundEngine.sfxWin();
+        }
         const sol = room.solution;
         const winner = room.players.find(p => p.id === room.winnerId);
         $('gameOverTitle').textContent = winner ? `🎉 ${winner.nickname}님 승리!` : '💀 전원 탈락!';
@@ -2275,7 +2287,7 @@
       }
     }
 
-    function notebookStorageKey() { return `hallym_clue_nb_${state.roomCode}_${state.playerId}`; }
+    function notebookStorageKey() { return `hallym_clue_nb_${state.roomCode}_${state.playerId}_g${state.room?.gameSerial || 1}`; }
     function loadNotebook() {
       try { state.notebook = JSON.parse(localStorage.getItem(notebookStorageKey()) || '{}'); }
       catch { state.notebook = {}; }
@@ -2517,17 +2529,25 @@
       const room = state.room;
       if (!room || room.phase !== 'TURN_END' || !room.autoEndAt) return;
 
+      const baseServerNow = room.serverNow || state.lastStateReceivedAt || Date.now();
+      const baseLocalNow = state.lastStateReceivedAt || Date.now();
+
       const updateText = () => {
-        const remSec = Math.max(0, Math.ceil((room.autoEndAt - Date.now()) / 1000));
+        const estServerNow = baseServerNow + (Date.now() - baseLocalNow);
+        const remSec = Math.max(0, Math.ceil((room.autoEndAt - estServerNow) / 1000));
         const btn = $('btnTurnEndMain');
         if (btn) {
-          btn.textContent = state.extraTurn
-            ? `⚡ 턴 종료 (내 차례 한 번 더! · ${remSec}초)`
-            : `⏭️ 턴 종료하기 (${remSec}초 후 자동 종료)`;
+          if (remSec > 0) {
+            btn.textContent = state.extraTurn
+              ? `⚡ 턴 종료 (내 차례 한 번 더! · ${remSec}초)`
+              : `⏭️ 턴 종료하기 (${remSec}초 후 자동 종료)`;
+          } else {
+            btn.textContent = '⏱️ 차례 자동 종료 중...';
+          }
         }
         const waitEl = $('waitAutoEndText');
         if (waitEl) {
-          waitEl.textContent = ` (${remSec}초 후 자동 종료)`;
+          waitEl.textContent = remSec > 0 ? ` (${remSec}초 후 자동 종료)` : ' (자동 종료 중...)';
         }
         if (remSec <= 0 && state.autoEndInterval) {
           clearInterval(state.autoEndInterval);
@@ -2551,6 +2571,17 @@
         $('lobbyScreen').classList.remove('hidden');
         $('gameScreen').classList.add('hidden');
         SoundEngine.setMode('none');
+        if (state.autoEndInterval) { clearInterval(state.autoEndInterval); state.autoEndInterval = null; }
+        state.dramaTimers.forEach(t => clearTimeout(t));
+        state.dramaTimers = [];
+        state.lastNotifiedTurnSerial = -1;
+        state.lastAnimatedMoveId = null;
+        if (state.leftPanelMode !== 'board') setLeftPanelMode('board', false);
+        ['modalDisprove', 'modalReveal', 'modalSpecialDrawn', 'modalHqCards', 'modalCulpritAttack',
+         'modalTeleport', 'modalSpy', 'modalGameOver', 'accusationDramaOverlay', 'myTurnOverlay'].forEach(id => {
+          const el = $(id);
+          if (el) el.classList.add('hidden');
+        });
         renderLobby();
       } else {
         $('lobbyScreen').classList.add('hidden');
@@ -2566,7 +2597,16 @@
       state.roomCode = roomCode; state.playerId = playerId; state.playerToken = playerToken;
       saveSession(); loadNotebook();
     });
-    socket.on('room:state', (roomState) => { state.room = roomState; syncScreen(); });
+    socket.on('room:state', (roomState) => {
+      state.lastStateReceivedAt = Date.now();
+      state.room = roomState;
+      const gs = roomState.gameSerial || 1;
+      if (state.playerId && roomState.phase !== 'LOBBY' && state.loadedGameSerial !== gs) {
+        state.loadedGameSerial = gs;
+        loadNotebook();
+      }
+      syncScreen();
+    });
     socket.on('private:sync', ({ hand, reveals, specialCards, peekActive, extraTurn, hqExtraCards }) => {
       state.hand = hand || []; state.reveals = reveals || [];
       state.specialCards = specialCards || []; state.peekActive = !!peekActive; state.extraTurn = !!extraTurn;
