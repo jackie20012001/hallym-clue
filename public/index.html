@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="한림대 클루" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>한림대학교 클루(CLUE) v5.5 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.6 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -131,54 +131,6 @@
     }
     @media (max-width: 960px) and (orientation: portrait) {
       .game-layout { grid-template-columns: 1fr; padding: 8px; gap: 10px; }
-    }
-    .turn-banner {
-        padding: 5px 10px;
-        margin-bottom: 5px;
-        border-radius: 10px;
-        flex-shrink: 0;
-      }
-      .turn-banner .char-dot { width: 22px; height: 22px; font-size: 11px; }
-      #turnTitle { font-size: 12.5px !important; }
-      #turnSub { font-size: 10.5px !important; }
-      .turn-phase-badge { font-size: 10.5px; padding: 2px 7px; }
-      .live-suggest-banner {
-        padding: 6px 10px;
-        margin-bottom: 5px;
-        border-radius: 10px;
-        flex-shrink: 0;
-      }
-      .live-suggest-header { font-size: 11.5px; margin-bottom: 4px; }
-      .live-suggest-cards { gap: 4px; margin-bottom: 4px; }
-      .ls-pill { padding: 3px 4px; font-size: 11px; }
-      .ls-pill small { font-size: 9px; margin-bottom: 0; }
-      .live-suggest-footer { font-size: 11px; }
-      .board-viewport {
-        flex: 1;
-        min-height: 0;
-        padding: 4px;
-        align-items: center;
-      }
-      .board-legend {
-        display: none;
-      }
-      .side-panel {
-        height: 100%;
-        min-height: 0;
-        border-radius: 12px;
-      }
-      .tab-bar { flex-shrink: 0; }
-      .tab-btn { padding: 8px 4px; font-size: 11.5px; }
-      .tab-content {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 10px;
-      }
-      .notebook-wrap { max-height: none; overflow: visible; }
-      .recent-sug-list { max-height: 110px; }
-      .log-list { max-height: 150px; }
     }
 
     .turn-banner {
@@ -656,7 +608,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.5 · 가로모드 맵 최대화 · 아이폰 사운드/전체화면 개선</p>
+      <p>v5.6 · 배경음악 볼륨 업 · 가로모드 맵 최적화</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -1037,13 +989,13 @@
         if (currentMode === 'normal') {
           const b = normalBass[step % normalBass.length];
           const l = normalLead[step % normalLead.length];
-          playTone(b, 0.36, 'triangle', 0.045);
-          if (l > 0) playTone(l, 0.45, 'sine', 0.028);
+          playTone(b, 0.36, 'triangle', 0.13);
+          if (l > 0) playTone(l, 0.45, 'sine', 0.09);
         } else if (currentMode === 'suggest') {
           const b = suggestBass[step % suggestBass.length];
           const h = suggestHigh[step % suggestHigh.length];
-          playTone(b, 0.20, 'sawtooth', 0.032);
-          if (h > 0) playTone(h, 0.18, 'triangle', 0.035);
+          playTone(b, 0.20, 'sawtooth', 0.08);
+          if (h > 0) playTone(h, 0.18, 'triangle', 0.10);
         }
         step++;
       }
