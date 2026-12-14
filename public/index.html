@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="한림대 클루" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>한림대학교 클루(CLUE) v5.8 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.9 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -467,6 +467,7 @@
 
     /* Notebook */
     .notebook-wrap { max-height: 410px; overflow: auto; }
+    .notebook-wrap.expanded { max-height: 640px; }
     .notebook-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .notebook-table th, .notebook-table td { border: 1px solid var(--border); padding: 5px 4px; text-align: center; }
     .notebook-table th { background: #0f172a; position: sticky; top: 0; z-index: 2; font-size: 11px; }
@@ -843,7 +844,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.8 · 최종추리 웅장 연출 · 노트 보며 최종추리 · 기록 맵자리 비교</p>
+      <p>v5.9 · 추리 기록 맵자리 이동 시 노트 전체 확대 · 최종추리 연출</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -1060,7 +1061,7 @@
 
         <!-- Tab 3: Notebook + Recent Suggestions (v3) -->
         <div id="tab-notebook" class="tab-content hidden">
-          <div class="recent-sug-box">
+          <div id="recentSugBox" class="recent-sug-box">
             <div class="recent-sug-title">
               <span>🔍 최근 추리 & 반박 기록 (<span id="recentSugCount">0</span>건)</span>
               <button id="btnToggleHistoryOnMap" class="btn-ghost" style="padding:3px 8px; font-size:11px; color:var(--accent); border-color:rgba(56,189,248,0.5);">📌 맵 자리에 띄우기</button>
@@ -2354,6 +2355,12 @@
       $('inlineSuggestPanel').classList.toggle('hidden', mode !== 'suggest');
       $('inlineAccusePanel').classList.toggle('hidden', mode !== 'accuse');
       $('inlineHistoryPanel').classList.toggle('hidden', mode !== 'history');
+
+      // 최근 추리&반박 기록이 맵 자리에 떠 있을 때는 오른쪽 원래 위치의 기록 박스를 숨겨 추리 노트를 크게 표시
+      const recentBox = $('recentSugBox');
+      if (recentBox) recentBox.classList.toggle('hidden', mode === 'history');
+      const nbWrap = document.querySelector('#tab-notebook .notebook-wrap');
+      if (nbWrap) nbWrap.classList.toggle('expanded', mode === 'history');
 
       const toggleBtn = $('btnToggleHistoryOnMap');
       if (toggleBtn) {
