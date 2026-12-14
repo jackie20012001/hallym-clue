@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한림대학교 클루(CLUE) v5.2 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.3 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -500,7 +500,7 @@
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.2 · 소환 시 특수카드 지급(턴당 1회) · 범인의 습격</p>
+      <p>v5.3 · 반박 카드 바로 O 표시 · 소환 보너스 · 범인의 습격</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -721,7 +721,10 @@
       <h3 id="revealTitle">🔐 비공개 반박 카드 확인</h3>
       <p id="revealDesc" style="font-size:14px; color:var(--muted); margin:0 0 14px;"></p>
       <div id="revealCardBox" style="background:#0f172a; border:2px solid var(--accent); border-radius:14px; padding:18px; font-size:20px; font-weight:900; margin-bottom:16px;"></div>
-      <button id="btnCloseReveal" class="btn-primary btn-full">확인 (추리 노트에 기록하세요)</button>
+      <div class="btn-stack">
+        <button id="btnMarkRevealO" class="btn-green btn-full">📝 추리 노트에 O 표시하고 닫기</button>
+        <button id="btnCloseReveal" class="btn-ghost btn-full">표시 안 하고 닫기</button>
+      </div>
     </div>
   </div>
 
@@ -973,6 +976,7 @@
       peekActive: false,
       extraTurn: false,
       pendingSpecialUid: null,
+      currentReveal: null,
       lastAnimatedMoveId: null,
       animatingSuspectId: null,
       animTimers: [],
@@ -1698,6 +1702,36 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
+    function findPlayerForReveal(rev) {
+      if (!state.room || !rev) return null;
+      if (rev.fromPlayerId) {
+        const byId = state.room.players.find(p => p.id === rev.fromPlayerId);
+        if (byId) return byId;
+      }
+      if (rev.fromSuspectId) {
+        const bySuspect = state.room.players.find(p => p.suspectId === rev.fromSuspectId);
+        if (bySuspect) return bySuspect;
+      }
+      if (rev.fromNickname) {
+        return state.room.players.find(p => p.nickname === rev.fromNickname) || null;
+      }
+      return null;
+    }
+
+    function markRevealInNotebook(rev) {
+      const target = findPlayerForReveal(rev);
+      if (!target) {
+        showToast('추리 노트에서 해당 플레이어를 찾을 수 없습니다.');
+        return false;
+      }
+      state.notebook[`${rev.cardId}|${target.id}`] = 'O';
+      saveNotebook();
+      renderNotebook();
+      renderMyCards();
+      showToast(`📝 [${rev.cardName}] → ${target.nickname} 칸에 O 표시 완료!`, '#16a34a');
+      return true;
+    }
+
     function renderMyCards() {
       const grid = $('myCardsGrid');
       const typeLabel = { suspect: '용의자', weapon: '범행도구', room: '장소' };
@@ -1717,10 +1751,28 @@
       if (state.reveals.length === 0) {
         rev.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">아직 확인받은 카드가 없습니다.</div>';
       } else {
-        rev.innerHTML = state.reveals.map(r => {
+        rev.innerHTML = state.reveals.map((r, idx) => {
           const prefix = r.viaPeek ? '👀[같이보기] ' : r.viaSpy ? '🕵️[엿보기] ' : '';
-          return `<div class="log-item disprove"><span class="log-time">${r.time}</span>${prefix}<b>${escapeHtml(r.fromNickname)}</b>님의 <b>[${r.cardName}]</b> 카드</div>`;
+          const targetPlayer = findPlayerForReveal(r);
+          const alreadyO = targetPlayer && state.notebook[`${r.cardId}|${targetPlayer.id}`] === 'O';
+          const actionHtml = targetPlayer
+            ? (alreadyO
+                ? `<span style="flex-shrink:0;font-size:11px;font-weight:800;color:#4ade80;padding:3px 7px;border-radius:8px;background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.4);">✅ O 표시됨</span>`
+                : `<button class="btn-green" style="flex-shrink:0;padding:4px 9px;font-size:11px;" data-mark-rev="${idx}">📝 O 표시</button>`)
+            : '';
+          return `
+            <div class="log-item disprove" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div><span class="log-time">${r.time}</span>${prefix}<b>${escapeHtml(r.fromNickname)}</b>님의 <b>[${escapeHtml(r.cardName)}]</b> 카드</div>
+              ${actionHtml}
+            </div>
+          `;
         }).join('');
+        rev.querySelectorAll('[data-mark-rev]').forEach(btn => {
+          btn.onclick = () => {
+            const r = state.reveals[Number(btn.dataset.markRev)];
+            if (r) markRevealInNotebook(r);
+          };
+        });
       }
     }
 
@@ -1896,10 +1948,12 @@
     });
     socket.on('private:disproveReveal', (rev) => {
       SoundEngine.sfxSpecial();
+      state.currentReveal = rev;
       const c = DATA.CARD_BY_ID[rev.cardId];
       $('revealTitle').textContent = rev.viaPeek ? '👀 [같이 보기] 반박 카드 엿보기!' : rev.viaSpy ? '🕵️ [엿보기] 상대방 카드 확인!' : '🔐 비공개 반박 카드 확인';
       $('revealDesc').textContent = `${rev.fromNickname}님이 가진 아래 카드를 확인했습니다.`;
       $('revealCardBox').textContent = `${c.icon ? c.icon + ' ' : '👤 '}${c.name}`;
+      $('btnMarkRevealO').textContent = `📝 추리 노트 [${rev.fromNickname}] 칸에 O 표시하고 닫기`;
       $('modalReveal').classList.remove('hidden');
     });
 
@@ -1963,6 +2017,10 @@
     $('btnSubmitSuggest').onclick = () => {
       $('modalSuggest').classList.add('hidden');
       socket.emit('turn:suggest', { suspectId: $('selSuggestSuspect').value, weaponId: $('selSuggestWeapon').value });
+    };
+    $('btnMarkRevealO').onclick = () => {
+      if (state.currentReveal) markRevealInNotebook(state.currentReveal);
+      $('modalReveal').classList.add('hidden');
     };
     $('btnCloseReveal').onclick = () => $('modalReveal').classList.add('hidden');
     $('btnCloseSpecialDrawn').onclick = () => $('modalSpecialDrawn').classList.add('hidden');
