@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="한림대 클루" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>한림대학교 클루(CLUE) v5.6 - 실시간 멀티플레이</title>
+  <title>한림대학교 클루(CLUE) v5.7 - 실시간 멀티플레이</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -496,6 +496,62 @@
     .field-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
     .field-group select { width: 100%; }
 
+    /* v5.7 My Turn Alert Banner & Inline Suggestion Panel */
+    #myTurnOverlay {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9500;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111827;
+      border: 2px solid #fef08a;
+      border-radius: 16px;
+      padding: 12px 22px;
+      box-shadow: 0 12px 32px rgba(245, 158, 11, 0.55);
+      text-align: center;
+      cursor: pointer;
+      animation: popTurnBanner 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      max-width: 92vw;
+    }
+    @keyframes popTurnBanner {
+      0% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.92); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+    .game-topbar.my-turn-bar {
+      border-bottom: 2px solid var(--amber);
+      box-shadow: 0 2px 14px rgba(245, 158, 11, 0.35);
+    }
+    .inline-suggest-panel {
+      background: linear-gradient(180deg, #1e1b4b 0%, #111827 100%);
+      border: 2px solid var(--amber);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .inline-suggest-panel h3 {
+      margin: 0;
+      font-size: 17px;
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .inline-suggest-hint {
+      margin: 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .inline-suggest-panel .field-group { margin-bottom: 4px; }
+
     /* ==================== v5.5 Mobile Landscape Full-Height Map Layout ==================== */
     @media (orientation: landscape) and (max-width: 1024px) {
       html, body {
@@ -577,6 +633,17 @@
         align-items: flex-start;
         overflow: auto;
       }
+      .inline-suggest-panel {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 10px 12px;
+        gap: 6px;
+        justify-content: flex-start;
+      }
+      .inline-suggest-panel h3 { font-size: 14px; }
+      .inline-suggest-hint { font-size: 11px; padding: 5px 8px; }
+      .inline-suggest-panel select { padding: 7px 9px; font-size: 13px; }
       .side-panel {
         height: 100%;
         min-height: 0;
@@ -602,13 +669,17 @@
 </head>
 <body>
   <div id="toast" class="hidden"></div>
+  <div id="myTurnOverlay" class="hidden" title="터치하면 닫힙니다">
+    <div style="font-size:17px; font-weight:900; letter-spacing:-0.3px;">🔔 내 차례입니다!</div>
+    <div id="myTurnOverlaySub" style="font-size:12px; font-weight:700; opacity:0.88; margin-top:2px;">주사위를 굴리거나 이동을 선택하세요</div>
+  </div>
 
   <!-- 1. HOME SCREEN -->
   <div id="homeScreen" class="center-wrap">
     <div class="brand-header">
       <div class="brand-badge">H</div>
       <h1>한림대학교 클루(CLUE)</h1>
-      <p>v5.6 · 배경음악 볼륨 업 · 가로모드 맵 최적화</p>
+      <p>v5.7 · 내 차례 알림 · 노트 보며 추리 · 추리 후 10초 자동 턴 종료</p>
     </div>
 
     <div id="reconnectCard" class="card hidden" style="border-color: var(--amber);">
@@ -717,6 +788,21 @@
         <!-- Live Suggestion Banner (v3) -->
         <div id="liveSuggestionBanner" class="live-suggest-banner hidden"></div>
 
+        <!-- Inline Suggestion Panel (v5.7: replaces map so player can view Notebook side-by-side) -->
+        <div id="inlineSuggestPanel" class="inline-suggest-panel hidden">
+          <h3>
+            <span>🔍 추리하기</span>
+            <span id="suggestRoomText" style="font-size:12.5px; color:var(--accent);"></span>
+          </h3>
+          <p class="inline-suggest-hint">📝 오른쪽 <b>추리 노트</b>를 보면서 용의자와 범행도구를 선택하세요.</p>
+          <div class="field-group"><label>용의자</label><select id="selSuggestSuspect"></select></div>
+          <div class="field-group"><label>범행도구</label><select id="selSuggestWeapon"></select></div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button id="btnCancelSuggest" class="btn-ghost">맵으로 돌아가기</button>
+            <button id="btnSubmitSuggest" class="btn-amber">🔍 추리 제출</button>
+          </div>
+        </div>
+
         <div id="boardViewport" class="board-viewport">
           <div id="boardScaleBox" class="board-scale-box">
             <div id="boardCanvas">
@@ -804,18 +890,6 @@
   </div>
 
   <!-- MODALS -->
-  <div id="modalSuggest" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <h3>🔍 추리하기</h3>
-      <p id="suggestRoomText" style="margin:0 0 14px; font-size:13px; color:var(--accent); font-weight:700;"></p>
-      <div class="field-group"><label>용의자</label><select id="selSuggestSuspect"></select></div>
-      <div class="field-group"><label>범행도구</label><select id="selSuggestWeapon"></select></div>
-      <div class="btn-row" style="margin-top:16px;">
-        <button id="btnCancelSuggest" class="btn-ghost">취소</button>
-        <button id="btnSubmitSuggest" class="btn-amber">추리 제출</button>
-      </div>
-    </div>
-  </div>
 
   <div id="modalDisprove" class="modal-backdrop hidden">
     <div class="modal-box" style="border-color: var(--purple);">
@@ -1063,6 +1137,9 @@
       function sfxDice() {
         [320, 440, 380, 520].forEach((f, i) => playTone(f, 0.07, 'square', 0.035, i * 0.05));
       }
+      function sfxMyTurn() {
+        [587.33, 880.00].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.14, i * 0.11));
+      }
       function sfxSpecial() {
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.06, i * 0.08));
       }
@@ -1100,7 +1177,7 @@
         });
       });
 
-      return { setMode, toggle, sfxStep, sfxDice, sfxSpecial, sfxWin, sfxAttack };
+      return { setMode, toggle, sfxStep, sfxDice, sfxMyTurn, sfxSpecial, sfxWin, sfxAttack };
     })();
 
     // ==================== App State ====================
@@ -1117,6 +1194,10 @@
       extraTurn: false,
       pendingSpecialUid: null,
       currentReveal: null,
+      isSuggestPanelOpen: false,
+      lastNotifiedTurnSerial: -1,
+      myTurnOverlayTimer: null,
+      autoEndInterval: null,
       lastAnimatedMoveId: null,
       animatingSuspectId: null,
       animTimers: [],
@@ -1674,6 +1755,19 @@
       const mySuspect = DATA.SUSPECT_BY_ID[me.suspectId];
       $('topRoomCode').textContent = room.code;
       $('topMyInfo').textContent = `${me.nickname} (${mySuspect.name})`;
+      const topBarEl = document.querySelector('.game-topbar');
+      if (topBarEl) topBarEl.classList.toggle('my-turn-bar', isMyTurn() && room.phase !== 'GAME_OVER');
+
+      // 내 차례가 시작됐을 때 시각+소리+진동 알림
+      if (!isWalking && isMyTurn() && room.phase === 'TURN_START' && room.turnSerial && state.lastNotifiedTurnSerial !== room.turnSerial) {
+        state.lastNotifiedTurnSerial = room.turnSerial;
+        showMyTurnAlert(me.wasSummoned ? '방에 소환되었습니다! 주사위 또는 바로 추리가 가능합니다.' : '주사위를 굴리거나 이동을 선택하세요');
+      }
+
+      // 추리 단계가 끝나면 인라인 추리 패널 자동 닫기
+      if (state.isSuggestPanelOpen && (!isMyTurn() || room.phase !== 'SUGGESTION')) {
+        closeSuggestPanel(false);
+      }
 
       const curP = room.players[room.currentTurnIndex];
       const curS = curP ? DATA.SUSPECT_BY_ID[curP.suspectId] : DATA.SUSPECTS[0];
@@ -1718,7 +1812,7 @@
         if (room.phase === 'DISPROVING' && room.pendingSuggestion?.disproverId === me.id) {
           stack.innerHTML = `<div style="font-size:13px;color:var(--purple);text-align:center;font-weight:700;">✋ 반박할 카드를 선택해 주세요!</div>`;
         } else {
-          stack.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;">${curP ? curP.nickname : '상대방'}님의 행동을 기다리는 중...</div>`;
+          stack.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;">${curP ? curP.nickname : '상대방'}님의 행동을 기다리는 중...<span id="waitAutoEndText" style="color:var(--amber);font-weight:700;"></span></div>`;
         }
       } else {
         const myPos = room.tokens[me.suspectId];
@@ -1779,6 +1873,7 @@
           stack.innerHTML = `<div style="font-size:13px;color:var(--purple);text-align:center;font-weight:700;">⏳ ${dp ? dp.nickname : '상대방'}님이 반박 카드를 고르는 중...</div>`;
         } else if (room.phase === 'TURN_END') {
           const btnEnd = document.createElement('button');
+          btnEnd.id = 'btnTurnEndMain';
           btnEnd.className = 'btn-primary btn-full';
           btnEnd.textContent = state.extraTurn ? '⚡ 턴 종료 (내 차례 한 번 더!)' : '⏭️ 턴 종료하기';
           btnEnd.onclick = () => socket.emit('turn:end');
@@ -1849,6 +1944,7 @@
       renderSpecialCardsUI();
       renderMyCards();
       renderNotebook();
+      syncAutoEndCountdown();
     }
 
     function escapeHtml(str) {
@@ -1989,9 +2085,61 @@
       });
     }
 
+    function switchSideTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      ['control', 'cards', 'notebook'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== tabName));
+    }
+
+    function showMyTurnAlert(extraText) {
+      SoundEngine.sfxMyTurn();
+      try { if (navigator.vibrate) navigator.vibrate([100, 50, 120]); } catch {}
+      $('myTurnOverlaySub').textContent = extraText || '주사위를 굴리거나 이동을 선택하세요';
+      $('myTurnOverlay').classList.remove('hidden');
+      clearTimeout(state.myTurnOverlayTimer);
+      state.myTurnOverlayTimer = setTimeout(() => $('myTurnOverlay').classList.add('hidden'), 2800);
+    }
+
     function openSuggestModal(curRoom) {
-      $('suggestRoomText').textContent = `현재 방: 🏛️ ${curRoom.name}`;
-      $('modalSuggest').classList.remove('hidden');
+      state.isSuggestPanelOpen = true;
+      $('suggestRoomText').textContent = `🏛️ ${curRoom.name}`;
+      $('inlineSuggestPanel').classList.remove('hidden');
+      $('boardViewport').classList.add('hidden');
+      switchSideTab('notebook');
+    }
+
+    function closeSuggestPanel(switchToControl = false) {
+      if (!state.isSuggestPanelOpen) return;
+      state.isSuggestPanelOpen = false;
+      $('inlineSuggestPanel').classList.add('hidden');
+      $('boardViewport').classList.remove('hidden');
+      if (switchToControl) switchSideTab('control');
+      requestAnimationFrame(updateBoardScale);
+    }
+
+    function syncAutoEndCountdown() {
+      if (state.autoEndInterval) { clearInterval(state.autoEndInterval); state.autoEndInterval = null; }
+      const room = state.room;
+      if (!room || room.phase !== 'TURN_END' || !room.autoEndAt) return;
+
+      const updateText = () => {
+        const remSec = Math.max(0, Math.ceil((room.autoEndAt - Date.now()) / 1000));
+        const btn = $('btnTurnEndMain');
+        if (btn) {
+          btn.textContent = state.extraTurn
+            ? `⚡ 턴 종료 (내 차례 한 번 더! · ${remSec}초)`
+            : `⏭️ 턴 종료하기 (${remSec}초 후 자동 종료)`;
+        }
+        const waitEl = $('waitAutoEndText');
+        if (waitEl) {
+          waitEl.textContent = ` (${remSec}초 후 자동 종료)`;
+        }
+        if (remSec <= 0 && state.autoEndInterval) {
+          clearInterval(state.autoEndInterval);
+          state.autoEndInterval = null;
+        }
+      };
+      updateText();
+      state.autoEndInterval = setInterval(updateText, 250);
     }
 
     function syncScreen() {
@@ -2166,9 +2314,10 @@
       });
     });
 
-    $('btnCancelSuggest').onclick = () => $('modalSuggest').classList.add('hidden');
+    $('myTurnOverlay').onclick = () => $('myTurnOverlay').classList.add('hidden');
+    $('btnCancelSuggest').onclick = () => closeSuggestPanel(true);
     $('btnSubmitSuggest').onclick = () => {
-      $('modalSuggest').classList.add('hidden');
+      closeSuggestPanel(true);
       socket.emit('turn:suggest', { suspectId: $('selSuggestSuspect').value, weaponId: $('selSuggestWeapon').value });
     };
     $('btnMarkRevealO').onclick = () => {
